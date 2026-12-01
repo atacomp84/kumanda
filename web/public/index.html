@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0e1116">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Akıllı Kumanda</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <button class="device-pill" id="devicePill" aria-label="Cihaz seç">
+      <span class="dot" id="statusDot"></span>
+      <span class="pill-text">
+        <strong id="deviceName">TV seçilmedi</strong>
+        <small id="deviceState">Eşleştirmek için dokunun</small>
+      </span>
+      <svg viewBox="0 0 24 24" class="chev"><path d="M7 10l5 5 5-5"/></svg>
+    </button>
+    <button class="icon-btn hidden" id="timerBtn" aria-label="Kapanma zamanlayıcısı">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
+      <small id="timerLeft"></small>
+    </button>
+  </header>
+
+  <main class="remote" id="remote">
+    <section class="row top-row">
+      <button class="btn power" data-key="POWER" aria-label="Güç">
+        <svg viewBox="0 0 24 24"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
+      </button>
+      <button class="btn" id="srcBtn" aria-label="Kaynak ve uygulamalar"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Kaynak</span></button>
+      <button class="btn" data-key="SETTINGS" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Ayarlar</span></button>
+      <button class="btn" data-key="MUTE" aria-label="Sessiz"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9l4 6M21 9l-4 6"/></svg><span>Sessiz</span></button>
+    </section>
+
+    <div class="seg" id="modeSeg" role="tablist" aria-label="Kontrol modu">
+      <button data-mode="dpad" role="tab">Yön tuşları</button>
+      <button data-mode="swipe" role="tab">Kaydırma</button>
+      <button data-mode="mouse" role="tab">Fare</button>
+    </div>
+
+    <section class="nav-area">
+      <div class="dpad" id="dpad">
+        <button class="dir up" data-key="UP" data-repeat aria-label="Yukarı"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+        <button class="dir right" data-key="RIGHT" data-repeat aria-label="Sağ"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button class="dir down" data-key="DOWN" data-repeat aria-label="Aşağı"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button class="dir left" data-key="LEFT" data-repeat aria-label="Sol"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button class="ok" data-key="OK" aria-label="Tamam">OK</button>
+      </div>
+      <div class="touchpad hidden" id="touchpad">
+        <div class="tp-hint" id="tpHint">Kaydır = yön · Dokun = OK<br><small>Basılı tutup kaydır = hızlı kaydırma</small></div>
+        <div class="tp-ripple" id="tpRipple"></div>
+      </div>
+    </section>
+
+    <section class="row nav-row">
+      <button class="btn" data-key="BACK"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Geri</span></button>
+      <button class="btn" data-key="HOME"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Ana Sayfa</span></button>
+      <button class="btn" data-key="MENU"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menü</span></button>
+      <button class="btn" id="moreBtn" aria-label="Rakamlar ve diğer tuşlar"><b class="num-ico">123</b><span>Diğer</span></button>
+    </section>
+
+    <section class="rockers">
+      <div class="rocker">
+        <button data-key="VOL_UP" data-repeat aria-label="Ses aç"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button class="rk-label" id="volLabel">SES</button>
+        <button data-key="VOL_DOWN" data-repeat aria-label="Ses kıs"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      </div>
+      <div class="media-col">
+        <button class="btn big" data-key="PLAY_PAUSE" aria-label="Oynat / Duraklat"><svg viewBox="0 0 24 24"><path d="M6 5v14l8-7zM16 5v14M20 5v14"/></svg></button>
+        <div class="media-mini">
+          <button class="btn sm" data-key="REW" data-repeat aria-label="Geri sar"><svg viewBox="0 0 24 24"><path d="M11 6l-7 6 7 6zM20 6l-7 6 7 6z"/></svg></button>
+          <button class="btn sm" data-key="FF" data-repeat aria-label="İleri sar"><svg viewBox="0 0 24 24"><path d="M13 6l7 6-7 6zM4 6l7 6-7 6z"/></svg></button>
+        </div>
+      </div>
+      <div class="rocker">
+        <button data-key="CH_UP" data-repeat aria-label="Kanal yukarı"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+        <button class="rk-label" id="chLabel">KANAL</button>
+        <button data-key="CH_DOWN" data-repeat aria-label="Kanal aşağı"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      </div>
+    </section>
+
+    <section class="apps" id="apps">
+      <span id="scChips" class="sc-chips"></span>
+      <button class="app yt" data-app="youtube">YouTube</button>
+      <button class="app nf" data-app="netflix">Netflix</button>
+      <button class="app pv" data-app="prime">Prime</button>
+      <button class="app dp" data-app="disney">Disney+</button>
+      <button class="app sp" data-app="spotify">Spotify</button>
+      <button class="app ghost hidden" id="allApps">Tümü…</button>
+      <button class="app ghost hidden" id="scAdd">＋ Senaryo</button>
+      <button class="app ghost hidden" id="castStop">■ Gösterimi durdur</button>
+    </section>
+
+
+    <button class="kbd-bar" id="kbdOpen">
+    <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 15h6"/></svg>
+    Klavye ile yaz
+    </button>
+  </main>
+
+
+  <!-- Klavye paneli -->
+  <div class="sheet" id="kbdSheet" aria-hidden="true">
+    <div class="sheet-card kbd-card">
+      <div class="sheet-head">
+        <strong>TV'ye yaz</strong>
+        <span class="sync" id="syncState">Canlı</span>
+        <button class="icon-btn" id="kbdClose" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <textarea id="kbdInput" rows="3" placeholder="Buraya yazın, harfler anında TV'deki yazı kutusuna gider." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"></textarea>
+      <p class="kbd-state hidden" id="kbdState"></p>
+      <div class="kbd-actions">
+        <button class="btn sm" data-key="BACKSPACE" id="kbdBksp" data-repeat aria-label="Sil"><svg viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12zM12 9l6 6M18 9l-6 6"/></svg></button>
+        <button class="btn sm" id="kbdClear">Temizle</button>
+        <button class="btn sm" id="kbdPaste">Yapıştır</button>
+        <button class="btn sm hidden" id="kbdMic" aria-label="Sesle yaz"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <button class="btn primary" id="kbdSend">Gönder ↵</button>
+      </div>
+      <div class="kbd-nav">
+        <button class="btn sm" data-key="LEFT" data-repeat>◀</button>
+        <button class="btn sm" data-key="UP" data-repeat>▲</button>
+        <button class="btn sm" data-key="DOWN" data-repeat>▼</button>
+        <button class="btn sm" data-key="RIGHT" data-repeat>▶</button>
+        <button class="btn sm" data-key="OK">OK</button>
+        <button class="btn sm" data-key="BACK">Geri</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cihaz paneli -->
+  <div class="sheet" id="devSheet" aria-hidden="true">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <strong>Televizyonlar</strong>
+        <button class="icon-btn" id="devClose" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div id="savedList" class="list"></div>
+
+      <button class="btn primary wide" id="scanBtn">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        Ağda TV ara
+      </button>
+      <div id="foundList" class="list"></div>
+
+      <details class="manual">
+        <summary>IP adresiyle elle ekle</summary>
+        <form id="manualForm" class="manual-form">
+          <input id="mHost" placeholder="192.168.1.50" inputmode="decimal" required>
+          <select id="mType">
+            <option value="auto">Otomatik algıla</option>
+            <option value="samsung">Samsung (Tizen)</option>
+            <option value="lg">LG (webOS)</option>
+            <option value="androidtv">Android TV / Google TV</option>
+            <option value="roku">Roku</option>
+            <option value="sony">Sony Bravia (IP kontrol)</option>
+            <option value="philips">Philips (JointSpace)</option>
+          </select>
+          <button class="btn primary">Ekle ve eşleştir</button>
+        </form>
+      </details>
+      <button class="btn wide ghost" id="guideBtn">📘 Kurulum rehberi</button>
+      <button class="btn wide ghost" id="appSettingsBtn">⚙ Uygulama ayarları</button>
+    </div>
+  </div>
+
+  <!-- Diğer tuşlar -->
+  <div class="sheet" id="moreSheet" aria-hidden="true">
+    <div class="sheet-card more-card">
+      <div class="sheet-head">
+        <strong>Rakamlar ve diğer tuşlar</strong>
+        <button class="icon-btn" data-close aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <button class="btn wide cast-btn" data-cast><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/><circle cx="9" cy="10" r="1.5"/><path d="M21 15l-5-5-8 7"/></svg> Telefondan fotoğraf / video göster</button>
+      <div class="numpad">
+        <button data-key="NUM_1">1</button><button data-key="NUM_2">2</button><button data-key="NUM_3">3</button>
+        <button data-key="NUM_4">4</button><button data-key="NUM_5">5</button><button data-key="NUM_6">6</button>
+        <button data-key="NUM_7">7</button><button data-key="NUM_8">8</button><button data-key="NUM_9">9</button>
+        <button data-key="INFO">Bilgi</button><button data-key="NUM_0">0</button><button data-key="GUIDE">Rehber</button>
+      </div>
+      <div class="colors">
+        <button class="c-red" data-key="RED" aria-label="Kırmızı"></button>
+        <button class="c-green" data-key="GREEN" aria-label="Yeşil"></button>
+        <button class="c-yellow" data-key="YELLOW" aria-label="Sarı"></button>
+        <button class="c-blue" data-key="BLUE" aria-label="Mavi"></button>
+      </div>
+      <div class="row">
+        <button class="btn" data-key="PREV"><span>Önceki</span></button>
+        <button class="btn" data-key="STOP"><span>Durdur</span></button>
+        <button class="btn" data-key="NEXT"><span>Sonraki</span></button>
+        <button class="btn" data-key="EXIT"><span>Çıkış</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kapanma zamanlayıcısı -->
+  <div class="sheet" id="timerSheet" aria-hidden="true">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <strong>Kapanma zamanlayıcısı</strong>
+        <button class="icon-btn" data-close aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <p class="muted" id="timerInfo">Seçtiğiniz süre dolunca TV kendiliğinden kapanır.</p>
+      <div class="timer-grid" id="timerGrid">
+        <button class="btn" data-min="15"><b>15</b><span>dakika</span></button>
+        <button class="btn" data-min="30"><b>30</b><span>dakika</span></button>
+        <button class="btn" data-min="45"><b>45</b><span>dakika</span></button>
+        <button class="btn" data-min="60"><b>1</b><span>saat</span></button>
+        <button class="btn" data-min="90"><b>1,5</b><span>saat</span></button>
+        <button class="btn" data-min="120"><b>2</b><span>saat</span></button>
+      </div>
+      <form class="timer-custom" id="timerCustom">
+        <input id="timerMin" type="number" inputmode="numeric" min="1" max="720" placeholder="Özel süre (dakika)">
+        <button class="btn primary">Kur</button>
+      </form>
+      <label class="check" id="fadeRow"><input type="checkbox" id="timerFade"> Kapanmadan önceki son 5 dakikada sesi yavaşça kıs</label>
+      <button class="btn wide danger hidden" id="timerCancel">Zamanlayıcıyı iptal et</button>
+
+      <div class="section-label">Her gün tekrarlayan zamanlama</div>
+      <div class="list" id="schedList"></div>
+      <form class="sched-form" id="schedForm">
+        <select id="schedAction"><option value="off">Kapat</option><option value="on">Aç</option></select>
+        <input id="schedTime" type="time" required>
+        <button class="btn primary">Ekle</button>
+      </form>
+      <p class="muted small">"Aç" için TV'de ağ üzerinden açma ayarı açık olmalı (LG: Ayarlar → Genel → Mobil TV Açık).</p>
+      <p class="muted small">Süre dolduğunda telefon TV ile aynı Wi-Fi ağında olmalı. Telefon uykudaysa kapanma birkaç dakika gecikebilir.</p>
+    </div>
+  </div>
+
+  <!-- Ses seviyesi -->
+  <div class="sheet" id="volSheet" aria-hidden="true">
+    <div class="sheet-card">
+      <div class="sheet-head"><strong>Ses seviyesi</strong><button class="icon-btn" data-close aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="vol-row">
+        <button class="btn sm" id="volMute">Sessiz</button>
+        <input type="range" id="volRange" min="0" max="100" step="1" value="0" aria-label="Ses seviyesi">
+        <output id="volOut">–</output>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kaynaklar ve uygulamalar -->
+  <div class="sheet" id="srcSheet" aria-hidden="true">
+    <div class="sheet-card">
+      <div class="sheet-head"><strong>Kaynaklar ve uygulamalar</strong><button class="icon-btn" data-close aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <button class="btn wide cast-btn" data-cast><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/><circle cx="9" cy="10" r="1.5"/><path d="M21 15l-5-5-8 7"/></svg> Telefondan fotoğraf / video göster</button>
+      <div class="section-label" id="inLabel">Kaynaklar</div>
+      <div class="chips" id="inList"></div>
+      <div class="section-label">Uygulamalar</div>
+      <input id="appFilter" placeholder="Uygulama ara…" autocomplete="off">
+      <div class="list tall" id="appList"><p class="muted small">Yükleniyor…</p></div>
+    </div>
+  </div>
+
+  <!-- Kanallar -->
+  <div class="sheet" id="chSheet" aria-hidden="true">
+    <div class="sheet-card">
+      <div class="sheet-head"><strong>Kanallar</strong><button class="icon-btn" data-close aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <input id="chFilter" placeholder="Kanal adı veya numarası…" autocomplete="off">
+      <div class="list tall" id="chList"><p class="muted small">Yükleniyor…</p></div>
+    </div>
+  </div>
+
+  <!-- Senaryo düzenleyici -->
+  <div class="modal" id="scModal" aria-hidden="true">
+    <form class="modal-card" id="scForm">
+      <h3>Senaryo</h3>
+      <label>Ad <input id="scName" placeholder="Film modu" required maxlength="24"></label>
+      <div class="list" id="scSteps"></div>
+      <div class="sc-add">
+        <select id="scType">
+          <option value="on">TV'yi aç</option>
+          <option value="app">Uygulama aç</option>
+          <option value="volume">Sesi ayarla</option>
+          <option value="input">Kaynağa geç</option>
+          <option value="key">Tuşa bas</option>
+          <option value="wait">Bekle (saniye)</option>
+          <option value="off">TV'yi kapat</option>
+        </select>
+        <span id="scValueWrap"></span>
+        <button type="button" class="btn" id="scStepAdd">Adım ekle</button>
+      </div>
+      <button class="btn primary wide">Kaydet</button>
+      <div class="row">
+        <button type="button" class="btn" id="scRun">Kaydet ve çalıştır</button>
+        <button type="button" class="btn" id="scPin">Ana ekrana ekle</button>
+      </div>
+      <div class="row">
+        <button type="button" class="btn danger" id="scDelete">Sil</button>
+        <button type="button" class="btn ghost" id="scCancel">Vazgeç</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Tanılama -->
+  <div class="modal" id="diagModal" aria-hidden="true">
+    <div class="modal-card diag-card">
+      <h3>Tanılama günlüğü</h3>
+      <p class="muted small">Sorunu yaşadıktan hemen sonra açın, ekran görüntüsünü veya kopyaladığınız metni gönderin.</p>
+      <textarea id="diagText" readonly rows="14"></textarea>
+      <div class="row">
+        <button type="button" class="btn" id="diagRefresh">Yenile</button>
+        <button type="button" class="btn primary" id="diagCopy">Kopyala</button>
+      </div>
+      <button type="button" class="btn ghost wide" id="diagClose">Kapat</button>
+    </div>
+  </div>
+
+  <!-- Uygulama ayarları -->
+  <div class="modal" id="setModal" aria-hidden="true">
+    <div class="modal-card">
+      <h3>Uygulama ayarları</h3>
+      <label class="native-setting">Ekran açık kalsın
+        <select id="setAwake">
+          <option value="0">Hayır (telefonun kendi ayarı)</option>
+          <option value="1">Son dokunuştan 1 dakika sonra kapansın</option>
+          <option value="3">Son dokunuştan 3 dakika sonra kapansın (önerilen)</option>
+          <option value="10">Son dokunuştan 10 dakika sonra kapansın</option>
+          <option value="-1">Uygulama açıkken hep açık</option>
+        </select>
+      </label>
+      <label class="check native-setting"><input type="checkbox" id="setVolKeys"> Telefonun ses tuşları TV'nin sesini değiştirsin</label>
+      <label class="check"><input type="checkbox" id="setHaptics"> Tuşlara basınca titreşim</label>
+      <button type="button" class="btn primary wide" id="setClose">Tamam</button>
+    </div>
+  </div>
+
+  <!-- Kurulum rehberi -->
+  <div class="sheet" id="guideSheet" aria-hidden="true">
+    <div class="sheet-card guide-card">
+      <div class="sheet-head">
+        <strong>Kurulum rehberi</strong>
+        <button class="icon-btn" data-close aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <p class="muted small">TV menülerinin adları modele ve yıla göre biraz değişebilir; en yakın seçeneği arayın.</p>
+
+      <details class="guide-sec" data-g="genel" open>
+        <summary>🚀 Hızlı başlangıç (tüm TV'ler)</summary>
+        <ol>
+          <li><b>TV'yi açın</b> ve telefonla <b>aynı Wi-Fi ağına</b> bağlı olduğundan emin olun. Misafir ağı veya VPN kullanmayın.</li>
+          <li>Aşağıdan <b>TV markanızın</b> bölümünü açıp oradaki ayarı TV'de bir kez açın.</li>
+          <li>Uygulamada üstteki TV adına dokunun → <b>Ağda TV ara</b>. TV listede çıkınca <b>Eşleştir</b>'e basın.</li>
+          <li>TV bulunamazsa <b>IP adresiyle elle ekle</b>'yi kullanın. TV'nin IP adresi TV'nin ağ ayarlarında yazar (ör. 192.168.1.35).</li>
+          <li>TV ekranındaki <b>onay istemini kabul edin</b> ya da ekranda çıkan <b>kodu</b> uygulamaya yazın.</li>
+          <li>TV açıkken bir kez bağlandıktan sonra uygulama TV'yi tanır. Sonraki açılışlarda <b>kendiliğinden bağlanır</b>, TV kapalıyken açabilir (TV destekliyorsa).</li>
+        </ol>
+      </details>
+
+      <details class="guide-sec" data-g="lg">
+        <summary>LG (webOS)</summary>
+        <ol>
+          <li>Kumanda bağlantısını açın: <span class="path">Ayarlar → Ağ → LG Connect Apps → Açık</span><br><small>Yeni modellerde: <span class="path">Ayarlar → Genel → Cihazlar → Harici cihaz bağlantısı</span></small></li>
+          <li>Kapalıyken açabilmek için: <span class="path">Ayarlar → Genel → Mobil TV Açık (Wi-Fi ile aç) → Açık</span>. <span class="path">Hızlı Başlangıç+</span> da açıksa daha güvenilir çalışır.</li>
+          <li>Eşleştirme: TV ekranında çıkan isteği kumandayla <b>Kabul Et</b>'e basarak onaylayın.</li>
+          <li><b>Klavye:</b> TV'nin kendi yazı alanlarında (ayarlar, Wi-Fi şifresi, tarayıcı, arama) çalışır. YouTube, Netflix gibi uygulamalar kendi klavyesini kullanır; oralara yazı gitmez.</li>
+          <li><b>Fare modu</b> (Magic Remote imleci) yalnızca LG'de var: kumandada <b>Fare</b> sekmesi.</li>
+        </ol>
+      </details>
+
+      <details class="guide-sec" data-g="samsung">
+        <summary>Samsung (Tizen, 2016 ve sonrası)</summary>
+        <ol>
+          <li>Eşleştirme: ilk bağlantıda TV ekranında çıkan <b>İzin Ver</b> istemini onaylayın.</li>
+          <li>Yanlışlıkla reddettiyseniz: <span class="path">Ayarlar → Genel → Harici Cihaz Yöneticisi → Cihaz Bağlantı Yöneticisi → Cihaz Listesi</span> içinde uygulamaya izin verin.</li>
+          <li>Kapalıyken açabilmek için: <span class="path">Ayarlar → Genel → Ağ → Uzman Ayarları → Mobil ile Aç → Açık</span></li>
+          <li><b>Klavye:</b> TV'de bir yazı alanı açıkken yazdıklarınız tamamen (Türkçe dahil) gider.</li>
+        </ol>
+      </details>
+
+      <details class="guide-sec" data-g="androidtv">
+        <summary>Android TV / Google TV (Sony, Philips, TCL, Xiaomi, Hisense, Chromecast…)</summary>
+        <ol>
+          <li>TV'de <b>Android TV Remote Service</b> (Google TV'lerde yerleşik) güncel olmalı: TV'de Google Play → Uygulamalarım → güncelle.</li>
+          <li>Eşleştirme: TV ekranında çıkan <b>6 haneli kodu</b> uygulamaya yazın (harf ve rakam olabilir).</li>
+          <li><b>Klavye:</b> TV'de bir yazı alanı açıkken Türkçe dahil tam metin gider. Alan algılanmazsa harf harf yazılır.</li>
+          <li>Kapalıyken açma TV'nin ağ bekleme ayarına bağlıdır. Ör. Sony: <span class="path">Ayarlar → Ağ → Uzaktan başlatma</span>, Philips: <span class="path">Kablosuz ve ağlar → Wi-Fi ile aç (WoWLAN)</span>.</li>
+          <li>"Kumanda servisi kapalı" hatası alırsanız TV'yi yeniden başlatın ve Remote Service'i güncelleyin.</li>
+        </ol>
+      </details>
+
+      <details class="guide-sec" data-g="philips">
+        <summary>Philips</summary>
+        <ol>
+          <li>Android tabanlı Philips'i önce <b>Android TV</b> türüyle ekleyin (klavye bu yolla çalışır).</li>
+          <li>Bağlanmazsa türü <b>Philips (JointSpace)</b> seçerek ekleyin. TV ekranında çıkan <b>4 haneli PIN</b>'i girin. Bu yolda tuşlar, açma/kapama, ses ve uygulamalar çalışır; <b>yazı gönderilemez</b>.</li>
+          <li>Kapalıyken açabilmek için: <span class="path">Ayarlar → Kablosuz ve ağlar → Kablolu veya Wi-Fi → Wi-Fi ile aç (WoWLAN) → Açık</span></li>
+        </ol>
+      </details>
+
+      <details class="guide-sec" data-g="sony">
+        <summary>Sony Bravia (IP kontrol)</summary>
+        <ol>
+          <li>Android tabanlı Bravia'yı <b>Android TV</b> türüyle eklemeniz önerilir (klavye için).</li>
+          <li>IP kontrol için: <span class="path">Ayarlar → Ağ → Ev ağı kurulumu → IP kontrolü → Kimlik doğrulama → Normal ve Ön Paylaşımlı Anahtar</span></li>
+          <li>Aynı menüde <b>Ön Paylaşımlı Anahtar</b> belirleyin (ör. 1234), eşleştirirken uygulamaya bu anahtarı yazın.</li>
+          <li>Kapalıyken açabilmek için: <span class="path">Ayarlar → Ağ → Uzaktan başlatma → Açık</span></li>
+        </ol>
+      </details>
+
+      <details class="guide-sec" data-g="roku">
+        <summary>Roku (Roku TV, TCL/Hisense Roku, Roku Stick)</summary>
+        <ol>
+          <li><span class="path">Ayarlar → Sistem → Gelişmiş sistem ayarları → Mobil uygulamalarla kontrol → Ağ erişimi → Varsayılan</span></li>
+          <li>Eşleştirme gerekmez; TV bulununca hemen bağlanır.</li>
+          <li><b>Klavye:</b> arama kutusu açıkken tam metin gider.</li>
+        </ol>
+      </details>
+
+      <details class="guide-sec" data-g="ozellik">
+        <summary>✨ Özellikler nasıl kullanılır?</summary>
+        <ul>
+          <li><b>Klavye ile yaz:</b> alttaki mavi düğme. Yazdıkça TV'ye anında gider; <b>Gönder</b> = Enter. TV'de yazı alanı açılınca panel kendiliğinden açılır. Mikrofonla sesle de yazabilirsiniz.</li>
+          <li><b>Yön tuşları · Kaydırma · Fare:</b> yön tuşlarının üstündeki sekmeler. Kaydırmada parmağınızı kaydırın, dokununca OK.</li>
+          <li><b>Ses ve kanal:</b> ortadaki <b>SES</b> yazısına dokunun → ses çubuğu. <b>KANAL</b> → kanal listesi ve favoriler (TV'nin kendi kanalları).</li>
+          <li><b>Telefonun ses tuşları</b> TV'nin sesini değiştirir (Uygulama ayarlarından kapatılabilir).</li>
+          <li><b>Kaynak:</b> HDMI girişleri ve TV'de kurulu tüm uygulamalar.</li>
+          <li><b>Zamanlayıcı</b> (sağ üstteki saat): belirli süre sonra kapat (son 5 dakikada ses yavaşça kısılır) ve her gün belirli saatte aç/kapat.</li>
+          <li><b>Senaryo:</b> uygulama satırında <b>＋ Senaryo</b>. Ör. "Film modu": TV'yi aç → Netflix → ses 20. Dokun = çalıştır, basılı tut = düzenle.</li>
+          <li><b>Fotoğraf / video:</b> <b>123 · Diğer</b> → "Telefondan fotoğraf / video göster" ya da galeride <b>Paylaş → Akıllı Kumanda</b>.</li>
+          <li><b>YouTube bağlantısı:</b> YouTube'da <b>Paylaş → Akıllı Kumanda</b> → video TV'de açılır.</li>
+          <li><b>Kısayol ve bildirim:</b> TV listesinde <b>⋯</b> → ana ekrana Aç/Kapat kısayolu, bildirim çubuğunda kumanda.</li>
+        </ul>
+      </details>
+
+      <details class="guide-sec" data-g="sorun">
+        <summary>🛠 Sorun giderme</summary>
+        <ul>
+          <li><b>TV bulunamıyor:</b> telefon ve TV aynı ağda mı? Modemde "misafir ağı / AP izolasyonu" kapalı olmalı, VPN kapalı olmalı. IP adresiyle elle ekleyin.</li>
+          <li><b>"Bağlantıyı kabul etmiyor" / "reddedildi":</b> markanızın bölümündeki kumanda ayarını açın, TV'yi tamamen açın (bekleme modunda değil). Gerekirse TV'nin fişini 1 dakika çekin.</li>
+          <li><b>Kapalıyken açılmıyor:</b> markanızdaki "uzaktan açma" ayarı açık olmalı, TV fişte olmalı, TV açıkken uygulamayla en az bir kez bağlanmış olmalısınız.</li>
+          <li><b>Açtıktan sonra bağlanması sürüyor:</b> TV'nin kendi açılışı 15–25 saniye sürer, bu normaldir. Bu sırada "TV açılıyor…" görünür, bastığınız tuşlar TV hazır olunca gönderilir.</li>
+          <li><b>Klavye yazmıyor:</b> TV'de sistem yazı alanı açık olmalı. Uygulamaların kendi ekran klavyelerine (YouTube, Netflix) yazı gönderilemez.</li>
+          <li><b>Eşleşme bozuldu:</b> TV listesinde <b>⋯ → Eşleşmeyi sıfırla</b>, sonra tekrar bağlanın.</li>
+          <li><b>Güvenlik uyarısı (Play Protect / antivirüs):</b> uygulama Google Play dışından kurulduğu için çıkar. Kurulumda "Yine de yükle" deyin, antivirüste uygulamayı istisnalara ekleyin.</li>
+          <li><b>Hâlâ olmuyorsa:</b> TV listesinde <b>⋯ → Tanılama günlüğü → Kopyala</b> ve günlüğü paylaşın; sorunun nedeni orada görünür.</li>
+        </ul>
+      </details>
+    </div>
+  </div>
+
+  <!-- Eşleştirme penceresi -->
+  <div class="modal" id="pairModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="pair-anim"><div class="tv-icon"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg></div><div class="pulse"></div></div>
+      <h3 id="pairTitle">Eşleştiriliyor</h3>
+      <p id="pairMsg" class="muted"></p>
+      <form id="pinForm" class="hidden">
+        <input id="pinInput" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false">
+        <button class="btn primary wide">Onayla</button>
+      </form>
+      <div class="row">
+        <button class="btn ghost" id="pairHelp">Yardım</button>
+        <button class="btn ghost" id="pairCancel">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cihaz düzenleme -->
+  <div class="modal" id="editModal" aria-hidden="true">
+    <form class="modal-card" id="editForm">
+      <h3>Cihaz ayarları</h3>
+      <label>Ad <input id="eName"></label>
+      <label>MAC adresi <small class="muted">(kapalı TV'yi açmak için)</small><input id="eMac" placeholder="aa:bb:cc:dd:ee:ff"></label>
+      <button class="btn primary wide">Kaydet</button>
+      <div class="row">
+        <button type="button" class="btn" id="eUnpair">Eşleşmeyi sıfırla</button>
+        <button type="button" class="btn danger" id="eDelete">Sil</button>
+      </div>
+      <div class="native-only hidden" id="eNative">
+        <label class="check"><input type="checkbox" id="eNotif"> Bildirim çubuğunda kumanda göster</label>
+        <button type="button" class="btn wide" id="ePin">Ana ekrana "Aç/Kapat" kısayolu ekle</button>
+      </div>
+      <button type="button" class="btn wide" id="eDiag">Tanılama günlüğü</button>
+      <button type="button" class="btn ghost wide" id="eCancel">Vazgeç</button>
+    </form>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

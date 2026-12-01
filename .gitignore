@@ -1,0 +1,10 @@
+# İmza anahtarı GİZLİDİR, asla depoya eklenmez
+*.pem
+imza-sertifikasi.der
+# Derleme çıktıları ve araçlar
+android/build/
+android/tools
+# Node.js
+node_modules/
+# Kişisel TV kayıtları (eşleşme anahtarları içerir)
+web/data/devices.json
