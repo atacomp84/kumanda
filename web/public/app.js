@@ -890,14 +890,16 @@
     setTimeout(() => { if (!devices.length) openGuide(); }, 900);
   }
 
-  $('#appSettingsBtn').addEventListener('click', () => {
+  function openAppSettings() {
     const native = Boolean(NATIVE && NATIVE.setAwake);
     $$('.native-setting').forEach((el) => el.classList.toggle('hidden', !native));
     if (native) { $('#setAwake').value = String(NATIVE.awake()); $('#setVolKeys').checked = NATIVE.volumeKeys(); }
     $('#setHaptics').checked = store.get('haptics', true);
     renderLangSelect();
     $('#setModal').classList.add('open');
-  });
+  }
+  $('#appSettingsBtn').addEventListener('click', openAppSettings);
+  $('#topSettingsBtn').addEventListener('click', () => { closeSheets(); vibrate(); openAppSettings(); });
   $('#setAwake').addEventListener('change', (e) => NATIVE.setAwake(Number(e.target.value)));
   $('#setVolKeys').addEventListener('change', (e) => NATIVE.setVolumeKeys(e.target.checked));
   $('#setHaptics').addEventListener('change', (e) => store.set('haptics', e.target.checked));
