@@ -296,11 +296,29 @@ input[type=range] { padding: 0; height: 36px; accent-color: var(--accent); borde
 /* Fotoğraf / video */
 .cast-btn { color: var(--accent-2); }
 .cast-btn svg { flex: none; }
-#castStop { border-color: var(--danger); color: var(--danger); }
+/* TV'de gösterim sürerken üstte görünen çubuk ve büyük Durdur düğmesi */
+.cast-bar {
+  display: flex; align-items: center; gap: 10px; flex: none;
+  width: calc(100% - 32px); max-width: 408px; margin: 4px auto 2px; padding: 6px 6px 6px 12px;
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  border-radius: 14px; animation: castIn .2s ease-out;
+}
+@keyframes castIn { from { opacity: 0; transform: translateY(-6px); } }
+.cast-ico { color: var(--accent-2); flex: none; }
+.cast-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.cast-txt b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cast-txt small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cast-stop {
+  flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px;
+  background: var(--danger); color: #fff; border-radius: 11px; font-weight: 700; font-size: 15px;
+}
+.cast-stop svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }
+.cast-stop:active { transform: scale(.96); }
 
 /* ---------- Yatay ekran / tablet: iki sütun ---------- */
 @media (orientation: landscape) and (min-width: 560px) {
   .top { max-width: 980px; }
+  .cast-bar { max-width: 948px; }
   .remote {
     max-width: 980px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto auto; column-gap: 22px; row-gap: 8px; align-content: stretch;
@@ -329,10 +347,13 @@ input[type=range] { padding: 0; height: 36px; accent-color: var(--accent); borde
   .dpad { --s: min(34vw, 54dvh, 260px); }
   .touchpad { height: min(34vw, 54dvh, 260px); }
   .device-pill { padding: 4px 12px; }
+  .cast-bar { margin: 2px auto 0; padding: 3px 4px 3px 10px; }
+  .cast-stop { min-height: 36px; }
 }
 /* Büyük tablet dikey */
 @media (orientation: portrait) and (min-width: 700px) {
   .top, .remote { max-width: 560px; }
+  .cast-bar { max-width: 528px; }
   .dpad { --s: min(62vw, 30dvh, 340px); }
 }
 

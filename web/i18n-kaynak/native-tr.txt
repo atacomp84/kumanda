@@ -1,0 +1,76 @@
+TV eşleştirmeyi kesti (%s). TV'de "Android TV Remote Service" uygulaması eski olabilir; Philips ise bu TV'yi "Philips (JointSpace)" türüyle ekleyin.
+TV eşleşmeyi tanımıyor. Tekrar bağlanınca yeni kod istenecek.
+Android TV kumanda servisi kapalı (6467). TV açık mı? TV'de "Android TV Remote Service" yüklü ve güncel olmalı. Philips ise "Philips (JointSpace)" türünü deneyin.
+Android TV'ye bağlanılamadı (6467): %s
+Kod hatalı
+TV eşleştirmeyi reddetti (%s)
+TV ekranında görünen 6 haneli kodu girin.
+Kod girilmedi (zaman aşımı)
+Şu an kod beklenmiyor
+Kod hatalı, TV'deki kodu tekrar girin
+Android TV yanıt vermedi
+TV bağlı değil
+Bilinmeyen tuş: %s
+Cihaz bulunamadı
+Desteklenmeyen tür: %s
+Bilinmeyen komut: %s
+TV açılmadı veya bağlanılamadı
+IP adresi gerekli
+TV türü algılanamadı. Türü elle seçin.
+TV medyayı reddetti (%s)
+TV'ye %s adresinde ulaşılamıyor. TV kapalı olabilir ya da ağ adresi değişmiş olabilir; uygulama TV'yi ağda arıyor…
+Bu TV PIN istemiyor
+Bu TV için uygulama başlatma desteklenmiyor
+Bu TV ses seviyesini bildirmiyor
+Bu TV'de ses seviyesi doğrudan ayarlanamıyor
+Bu TV'de kaynak listesi desteklenmiyor
+Bu TV'de kanal listesi desteklenmiyor
+Bu TV'ye bağlantı gönderilemiyor
+Bu TV ağdan medya oynatmayı (DLNA) desteklemiyor ya da bu özellik TV'de kapalı.
+TV'nin MAC adresi bilinmiyor. TV açıkken uygulamayla bir kez bağlanın ya da TV'de Ayarlar → Genel → Bu TV hakkında bölümündeki MAC adresini cihaz ayarlarına (⋯) girin.
+Geçersiz MAC adresi: %s
+Geçersiz MAC adresi
+Önce bir TV seçin
+Yalnızca fotoğraf ve video gönderilebilir
+Dosya seçici açılamadı
+Telefonun ağ adresi bulunamadı
+LG eşleştirme hatası: %s
+LG TV kumanda bağlantısını kabul etmiyor. TV'de şunu açın: Ayarlar → Ağ → "LG Connect Apps" = Açık (yeni modellerde: Ayarlar → Genel → Cihazlar → "Mobil TV Açık" / harici cihaz bağlantısı). TV tamamen açık olmalı.
+LG TV'ye bağlanılamadı — %s
+TV ekranındaki bağlantı isteğini "Kabul Et" ile onaylayın.
+Eşleştirme zaman aşımı
+TV yanıt vermedi
+TV bu komuta izin vermiyor (%s). Cihaz ayarlarından eşleşmeyi sıfırlayıp tekrar eşleştirin.
+İmleç bağlantısı yok
+Tuş gönderilemedi
+Philips eşleşmesi geçersiz. Cihaz ayarlarından eşleşmeyi sıfırlayın.
+Philips hata %s
+Philips TV'ye ulaşılamadı (1925/1926). TV açık mı? Eski modellerde TV'de JointSpace'i açmak gerekebilir.
+Philips eşleştirme isteği reddedildi (%s)
+TV ekranında görünen 4 haneli PIN'i girin.
+PIN girilmedi (zaman aşımı)
+Şu an PIN beklenmiyor
+PIN kabul edilmedi, TV'deki PIN'i tekrar girin
+Uygulama bulunamadı
+Philips JointSpace yazı göndermeyi desteklemiyor. Klavye için bu TV'yi "Android TV" türüyle de ekleyin.
+Roku'da "Mobil uygulamalarla kontrol" kapalı
+Roku'ya yalnızca YouTube bağlantısı gönderilebilir
+Samsung TV kumanda bağlantısını kabul etmiyor. TV tamamen açık mı? Ayarlar → Genel → Harici Cihaz Yöneticisi → Cihaz Bağlantı Yöneticisi'nde erişimi açın.
+Samsung TV'ye bağlanılamadı — %s
+TV ekranındaki "İzin Ver" istemini onaylayın.
+Onay zaman aşımı
+Bağlantı kapandı
+TV bağlantıyı reddetti (TV ayarlarından izin verin)
+PSK hatalı
+Sony hata
+TV'de IP kontrolü için belirlediğiniz Ön Paylaşımlı Anahtarı (PSK) girin.
+PSK hatalı, tekrar girin.
+Bu TV'de bu tuş yok
+Geçersiz yanıt
+WebSocket reddedildi: %s
+Bağlantı kapalı
+Bağlantı koptu
+TV açılıyor…
+TV açılmadı. TV'de Ayarlar → Genel → Mobil TV Açık ayarı açık mı? (%s)
+TV açılmadı. TV'de Ayarlar → Genel → Mobil TV Açık ayarı açık mı?
+WebSocket el sıkışması başarısız

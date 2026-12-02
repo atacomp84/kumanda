@@ -2,6 +2,10 @@
 (() => {
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => document.querySelectorAll(s);
+  // Çeviri: T('anahtar', {degisken}) · TN(javaMesajı) · TL(tvTürü)
+  const T = (k, v) => window.i18n.t(k, v);
+  const TN = (m) => window.i18n.tn(m);
+  const TL = (type) => T('type.' + type);
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* yok */ } },
@@ -30,12 +34,12 @@
   }
 
   function send(t, data = {}, timeoutMs = 20000) {
-    if (!ws || ws.readyState !== 1) { toast('Sunucuya bağlı değil', true); return Promise.reject(new Error('offline')); }
+    if (!ws || ws.readyState !== 1) { toast(T('err.noServer'), true); return Promise.reject(new Error('offline')); }
     const id = ++rid;
     ws.send(JSON.stringify({ t, rid: id, ...data }));
     return new Promise((resolve, reject) => {
       waiting.set(id, { resolve, reject });
-      setTimeout(() => { if (waiting.delete(id)) reject(new Error('Zaman aşımı')); }, timeoutMs);
+      setTimeout(() => { if (waiting.delete(id)) reject(new Error(T('err.timeout'))); }, timeoutMs);
     });
   }
   // Yanıt beklemeyen, hızlı komutlar
@@ -46,17 +50,19 @@
   function onMessage(m) {
     if (m.rid && waiting.has(m.rid)) {
       const w = waiting.get(m.rid); waiting.delete(m.rid);
-      if (m.t === 'error') w.reject(new Error(m.message)); else w.resolve(m);
+      if (m.t === 'error') w.reject(new Error(TN(m.message))); else w.resolve(m);
       return;
     }
     switch (m.t) {
       case 'devices':
-        devices = m.devices;
+        devices = m.devices.map((d) => (d.status && d.status.message ? { ...d, status: { ...d.status, message: TN(d.status.message), pair: d.status.pair && { ...d.status.pair, message: TN(d.status.pair.message) } } } : d));
         if (!devices.find((d) => d.id === currentId)) currentId = devices[0]?.id || null;
         renderSaved(); setPill(); updatePointerAvail(); onCurrentChanged();
         if (!devices.length) openSheet('dev');
         break;
       case 'status': {
+        m.message = TN(m.message);
+        if (m.pair) m.pair = { ...m.pair, message: TN(m.pair.message) };
         const d = devices.find((x) => x.id === m.id);
         if (d) d.status = { state: m.state, pair: m.pair, message: m.message };
         if (m.id === currentId || m.id === pairShownFor) handlePairing(m);
@@ -79,10 +85,10 @@
         if (m.id === currentId) { vol = { volume: m.volume, muted: Boolean(m.muted), readOnly: Boolean(m.readOnly) }; renderVol(); }
         break;
       case 'timerFired':
-        renderTimer(); flash('Zamanlayıcı: TV kapatıldı');
+        renderTimer(); flash(T('timer.fired'));
         break;
       case 'error':
-        toast(m.message, true);
+        toast(TN(m.message), true);
         break;
     }
   }
@@ -90,7 +96,7 @@
   const current = () => devices.find((d) => d.id === currentId);
 
   // ---------- Üst bar ----------
-  const STATE_TEXT = { connected: 'Bağlı', connecting: 'Bağlanıyor…', pairing: 'Eşleştirme bekleniyor', disconnected: 'Bağlı değil — dokunun', error: 'Hata', waking: 'TV açılıyor…', off: 'Kapalı' };
+  const STATE_TEXT = new Proxy({}, { get: (o, k) => T('st.' + String(k)) });
   // Kısa onay mesajları üst çubuğun içinde gösterilir (ekranın üstüne binmez)
   let flashT = null;
   function flash(msg) {
@@ -104,14 +110,14 @@
     const d = current();
     const dot = $('#statusDot');
     if (!ws || ws.readyState !== 1) {
-      $('#deviceName').textContent = 'Sunucu bağlantısı yok';
-      $('#deviceState').textContent = 'Yeniden deneniyor…';
+      $('#deviceName').textContent = T('st.noServer');
+      $('#deviceState').textContent = T('st.retrying');
       dot.className = 'dot error'; return;
     }
-    if (!d) { $('#deviceName').textContent = 'TV seçilmedi'; $('#deviceState').textContent = 'Eşleştirmek için dokunun'; dot.className = 'dot'; return; }
+    if (!d) { $('#deviceName').textContent = T('dev.none'); $('#deviceState').textContent = T('dev.tapToPair'); dot.className = 'dot'; return; }
     $('#deviceName').textContent = d.name;
     const st = d.status?.state || 'disconnected';
-    $('#deviceState').textContent = st === 'error' ? (d.status.message || 'Hata') : `${d.typeLabel} · ${STATE_TEXT[st]}`;
+    $('#deviceState').textContent = st === 'error' ? (d.status.message || T('st.error')) : `${TL(d.type)} · ${STATE_TEXT[st]}`;
     dot.className = 'dot ' + st;
   }
 
@@ -136,7 +142,7 @@
     if (key === 'BACKSPACE' && sheetOpen('kbd')) { // Klavye açıkken yerel metinden de sil
       kbd.value = [...kbd.value].slice(0, -1).join(''); syncText(true); return;
     }
-    if (d.status?.state === 'off' && key !== 'POWER') { flash('TV kapalı — önce güç tuşuna basın'); return; }
+    if (d.status?.state === 'off' && key !== 'POWER') { flash(T('tv.offPressPower')); return; }
     send('key', { id: d.id, key, action })
       .catch((e) => { if (e.message !== 'offline') toast(e.message, true); });
   }
@@ -161,7 +167,7 @@
   $$('[data-app]').forEach((b) => b.addEventListener('click', () => {
     const d = ensureReady(); if (!d) return;
     vibrate();
-    send('launch', { id: d.id, app: b.dataset.app }).then(() => flash(b.textContent + ' açılıyor…')).catch((e) => toast(e.message, true));
+    send('launch', { id: d.id, app: b.dataset.app }).then(() => flash(T('app.opening', { name: b.textContent }))).catch((e) => toast(e.message, true));
   }));
 
   // ---------- Dokunmatik yüzey ----------
@@ -176,9 +182,7 @@
       b.classList.toggle('active', b.dataset.mode === mode);
       if (b.dataset.mode === 'mouse') b.classList.toggle('hidden', !d?.pointer);
     });
-    $('#tpHint').innerHTML = mode === 'mouse'
-      ? 'Fare modu: kaydır = imleç · dokun = tıkla<br><small>İki parmakla kaydır = sayfa kaydırma</small>'
-      : 'Kaydır = yön · Dokun = OK<br><small>Kaydırıp basılı tut = hızlı ilerleme</small>';
+    $('#tpHint').innerHTML = mode === 'mouse' ? T('tp.mouse') : T('tp.swipe');
     store.set('mode', mode);
   }
   function updatePointerAvail() { applyMode(); }
@@ -256,10 +260,10 @@
       const text = kbd.value.replace(/\n/g, '');
       if (text === lastSent) return;
       lastSent = text;
-      syncEl.textContent = 'Gönderiliyor…'; syncEl.className = 'sync busy';
+      syncEl.textContent = T('sync.sending'); syncEl.className = 'sync busy';
       send('text', { id: d.id, text })
-        .then(() => { syncEl.textContent = 'Canlı'; syncEl.className = 'sync'; })
-        .catch((e) => { syncEl.textContent = 'Hata'; syncEl.className = 'sync off'; toast(e.message, true); });
+        .then(() => { syncEl.textContent = T('sync.live'); syncEl.className = 'sync'; })
+        .catch((e) => { syncEl.textContent = T('sync.error'); syncEl.className = 'sync off'; toast(e.message, true); });
     };
     if (now) run(); else syncTimer = setTimeout(run, 60);
   }
@@ -279,7 +283,7 @@
     try { await send('enter', { id: d.id }); } catch (e) { toast(e.message, true); }
     kbd.value = ''; lastSent = '';
     send('textReset', { id: d.id, text: '' }).catch(() => {});
-    flash('Gönderildi ✓');
+    flash(T('kbd.sent'));
   }
 
   let autoOpened = false;
@@ -287,12 +291,10 @@
     const el = $('#kbdState');
     if (!r || r.t !== 'kbdState') { el.classList.add('hidden'); return; }
     el.classList.remove('hidden', 'good', 'warn');
-    if (r.focus) { el.classList.add('good'); el.textContent = 'TV\'de yazı alanı açık ✓ — yazdıklarınız oraya gidiyor.'; }
+    if (r.focus) { el.classList.add('good'); el.textContent = T('kbd.focusOk'); }
     else {
       el.classList.add('warn');
-      el.textContent = r.registered
-        ? 'TV\'de sistem yazı alanı algılanmadı. TV\'de bir yazı kutusunu seçin. YouTube, Netflix gibi uygulamalar kendi klavyesini kullanır, oralara yazı gitmez.'
-        : 'TV uzak klavye kaydına cevap vermedi. Tanılama günlüğünü gönderin.';
+      el.textContent = r.registered ? T('kbd.focusNone') : T('kbd.noReg');
     }
   }
   function openKeyboard(initial) {
@@ -316,7 +318,7 @@
   $('#kbdSend').addEventListener('click', submitText);
   $('#kbdClear').addEventListener('click', () => { kbd.value = ''; syncText(true); kbd.focus(); });
   $('#kbdPaste').addEventListener('click', async () => {
-    try { const t = NATIVE ? NATIVE.clipboard() : await navigator.clipboard.readText(); kbd.value += t; syncText(true); } catch { toast('Pano okunamadı — uzun basıp yapıştırın', true); }
+    try { const t = NATIVE ? NATIVE.clipboard() : await navigator.clipboard.readText(); kbd.value += t; syncText(true); } catch { toast(T('kbd.pasteFail'), true); }
     kbd.focus();
   });
 
@@ -354,10 +356,10 @@
   // ---------- Ses seviyesi çubuğu ----------
   function renderVol() {
     const has = vol.volume !== null && vol.volume >= 0;
-    $('#volLabel').textContent = !has ? 'SES' : vol.muted ? 'SESSİZ' : 'SES ' + vol.volume;
+    $('#volLabel').textContent = !has ? T('vol.label') : vol.muted ? T('vol.labelMuted') : T('vol.labelN', { n: vol.volume });
     if (!volDragging) $('#volRange').value = has ? vol.volume : 0;
     $('#volOut').textContent = has ? vol.volume : '–';
-    $('#volMute').textContent = vol.muted ? 'Sesi aç' : 'Sessiz';
+    $('#volMute').textContent = vol.muted ? T('vol.unmute') : T('vol.mute');
     $('#volMute').classList.toggle('primary', vol.muted);
   }
   let volDragging = false, volT = 0, volQueued = null;
@@ -386,13 +388,13 @@
 
   // ---------- Kaynaklar ve uygulamalar ----------
   function renderLists() {
-    const q = $('#appFilter').value.trim().toLocaleLowerCase('tr');
+    const q = $('#appFilter').value.trim().toLocaleLowerCase(window.i18n.locale());
     $('#inLabel').classList.toggle('hidden', !lists.inputs.length);
     $('#inList').innerHTML = lists.inputs.map((i) => `<button class="btn ${i.connected === false ? 'off' : ''}" data-input="${esc(i.id)}">${esc(i.label || i.id)}</button>`).join('');
-    const apps = lists.apps.filter((a) => !q || a.title.toLocaleLowerCase('tr').includes(q));
+    const apps = lists.apps.filter((a) => !q || a.title.toLocaleLowerCase(window.i18n.locale()).includes(q));
     $('#appList').innerHTML = apps.length
       ? apps.map((a) => `<div class="item tapable" data-appid="${esc(a.id)}"><div class="meta"><strong>${esc(a.title)}</strong></div></div>`).join('')
-      : `<p class="muted small">${lists.apps.length ? 'Eşleşen uygulama yok.' : 'Uygulama listesi alınamadı.'}</p>`;
+      : `<p class="muted small">${lists.apps.length ? T('src.noMatch') : T('src.noList')}</p>`;
   }
   function loadLists() {
     const d = ensureReady(); if (!d) return Promise.resolve();
@@ -412,12 +414,12 @@
   $('#inList').addEventListener('click', (e) => {
     const b = e.target.closest('[data-input]'); if (!b) return;
     vibrate();
-    send('switchInput', { id: currentId, input: b.dataset.input }).then(() => { closeSheets(); flash(b.textContent + ' seçildi'); }).catch((er) => toast(er.message, true));
+    send('switchInput', { id: currentId, input: b.dataset.input }).then(() => { closeSheets(); flash(T('src.selected', { name: b.textContent })); }).catch((er) => toast(er.message, true));
   });
   $('#appList').addEventListener('click', (e) => {
     const b = e.target.closest('[data-appid]'); if (!b) return;
     vibrate();
-    send('launch', { id: currentId, app: b.dataset.appid }).then(() => { closeSheets(); flash(b.textContent.trim() + ' açılıyor…'); }).catch((er) => toast(er.message, true));
+    send('launch', { id: currentId, app: b.dataset.appid }).then(() => { closeSheets(); flash(T('app.opening', { name: b.textContent.trim() })); }).catch((er) => toast(er.message, true));
   });
 
   // ---------- Kanal listesi + favoriler ----------
@@ -425,13 +427,13 @@
   const favKey = () => 'fav_' + currentId;
   function renderChannels() {
     if (!channels) return;
-    const q = $('#chFilter').value.trim().toLocaleLowerCase('tr');
+    const q = $('#chFilter').value.trim().toLocaleLowerCase(window.i18n.locale());
     const favs = store.get(favKey(), []);
-    const rows = channels.filter((c) => !q || (c.name || '').toLocaleLowerCase('tr').includes(q) || String(c.number).startsWith(q))
+    const rows = channels.filter((c) => !q || (c.name || '').toLocaleLowerCase(window.i18n.locale()).includes(q) || String(c.number).startsWith(q))
       .sort((a, b) => (favs.includes(b.id) - favs.includes(a.id)) || (parseFloat(a.number) - parseFloat(b.number)));
     $('#chList').innerHTML = rows.length
-      ? rows.slice(0, 400).map((c) => `<div class="item tapable" data-ch="${esc(c.id)}"><span class="num">${esc(c.number)}</span><div class="meta"><strong>${esc(c.name || 'Kanal ' + c.number)}</strong></div><button class="star ${favs.includes(c.id) ? 'on' : ''}" data-fav="${esc(c.id)}" aria-label="Favori">★</button></div>`).join('')
-      : '<p class="muted small">Kanal bulunamadı. Liste yalnızca TV\'nin kendi anten/uydu kanalları için gelir.</p>';
+      ? rows.slice(0, 400).map((c) => `<div class="item tapable" data-ch="${esc(c.id)}"><span class="num">${esc(c.number)}</span><div class="meta"><strong>${esc(c.name || T('ch.name', { n: c.number }))}</strong></div><button class="star ${favs.includes(c.id) ? 'on' : ''}" data-fav="${esc(c.id)}" aria-label="${esc(T('ch.fav'))}">★</button></div>`).join('')
+      : `<p class="muted small">${esc(T('ch.none'))}</p>`;
   }
   $('#chLabel').addEventListener('click', () => {
     if (!caps().channels) return;
@@ -457,7 +459,7 @@
   });
 
   // ---------- Sesle yazma + paylaşılan bağlantı ----------
-  $('#kbdMic').addEventListener('click', () => { if (!NATIVE.speak()) toast('Bu telefonda konuşma tanıma bulunamadı', true); });
+  $('#kbdMic').addEventListener('click', () => { if (!NATIVE.speak()) toast(T('mic.none'), true); });
   window.__speech = (text) => {
     if (!sheetOpen('kbd')) openKeyboard();
     kbd.value += (kbd.value && !kbd.value.endsWith(' ') ? ' ' : '') + text;
@@ -468,8 +470,8 @@
     const d = ensureReady(); if (!d) return;
     const url = (String(text).match(/https?:\/\/\S+/) || [])[0];
     if (!url) { openKeyboard(); kbd.value = text; syncText(true); return; }
-    flash('TV\'ye gönderiliyor…');
-    send('openUrl', { id: d.id, url }).then(() => flash('TV\'de açılıyor ✓')).catch((e) => toast(e.message, true));
+    flash(T('cast.sending'));
+    send('openUrl', { id: d.id, url }).then(() => flash(T('share.opening'))).catch((e) => toast(e.message, true));
   };
 
   // ---------- Günlük zamanlama (yalnızca uygulamada) ----------
@@ -478,9 +480,9 @@
   function renderSched() {
     if (!(NATIVE && NATIVE.getSchedules)) { $('#schedForm').classList.add('hidden'); return; }
     const a = getSched().sort((x, y) => x.h * 60 + x.m - (y.h * 60 + y.m));
-    $('#schedList').innerHTML = a.map((s) => `<div class="item"><input type="checkbox" class="switch" data-son="${s.sid}" ${s.on ? 'checked' : ''} aria-label="Etkin">
-      <div class="meta"><strong>${pad2(s.h)}:${pad2(s.m)} · ${s.action === 'on' ? 'Aç' : 'Kapat'}</strong><small>Her gün · ${esc(devices.find((d) => d.id === s.dev)?.name || 'TV')}</small></div>
-      <button class="btn sm danger" data-sdel="${s.sid}" aria-label="Sil">Sil</button></div>`).join('');
+    $('#schedList').innerHTML = a.map((s) => `<div class="item"><input type="checkbox" class="switch" data-son="${s.sid}" ${s.on ? 'checked' : ''} aria-label="${esc(T('sched.enabled'))}">
+      <div class="meta"><strong>${pad2(s.h)}:${pad2(s.m)} · ${s.action === 'on' ? T('sched.on') : T('sched.off')}</strong><small>${T('sched.daily')} · ${esc(devices.find((d) => d.id === s.dev)?.name || 'TV')}</small></div>
+      <button class="btn sm danger" data-sdel="${s.sid}">${T('del')}</button></div>`).join('');
   }
   $('#schedForm').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -503,26 +505,33 @@
   // ---------- Senaryolar (yalnızca uygulamada) ----------
   const getSc = () => { try { return JSON.parse(NATIVE.getScenarios() || '[]'); } catch { return []; } };
   const BUILTIN_APPS = [['youtube', 'YouTube'], ['netflix', 'Netflix'], ['prime', 'Prime Video'], ['disney', 'Disney+'], ['spotify', 'Spotify']];
-  const SC_KEYS = [['OK', 'OK'], ['HOME', 'Ana sayfa'], ['BACK', 'Geri'], ['PLAY_PAUSE', 'Oynat/Duraklat'], ['MUTE', 'Sessiz']];
+  const SC_KEYS = () => [['OK', 'OK'], ['HOME', T('key.home')], ['BACK', T('key.back')], ['PLAY_PAUSE', T('key.playPause')], ['MUTE', T('key.mute')]];
+  const KEY_NAME = (k) => (SC_KEYS().find(([v]) => v === k) || [k, k])[1];
+  /** Adım yazısı her zaman seçili dilde üretilir (kayıttaki eski Türkçe etiket yalnızca yedek) */
+  function stepLabel(s) {
+    const v = s.type === 'key' ? KEY_NAME(s.value) : (s.text ?? s.value);
+    if (['on', 'off', 'app', 'input', 'key', 'volume', 'wait'].includes(s.type)) return T('sc.l.' + s.type, { v });
+    return s.label || s.type;
+  }
   let scEdit = null; // düzenlenen senaryo
   function renderScenarios() {
     if (!(NATIVE && NATIVE.getScenarios)) return;
     $('#scChips').innerHTML = getSc().filter((s) => s.dev === currentId).map((s) => `<button class="app sc" data-sc="${s.sid}">▶ ${esc(s.name)}</button>`).join('');
   }
   function runScenario(s) {
-    vibrate(20); flash(`${s.name} çalışıyor…`);
-    send('scenario', { id: s.dev, steps: s.steps }, 90000).then(() => flash(`${s.name} tamamlandı ✓`)).catch((e) => toast(`${s.name}: ${e.message}`, true));
+    vibrate(20); flash(T('sc.running', { name: s.name }));
+    send('scenario', { id: s.dev, steps: s.steps }, 90000).then(() => flash(T('sc.done', { name: s.name }))).catch((e) => toast(`${s.name}: ${e.message}`, true));
   }
   // Dokun = çalıştır, basılı tut = düzenle
   (() => {
-    let t = null, held = false;
+    let holdT = null, held = false;
     const chips = $('#scChips');
     chips.addEventListener('pointerdown', (e) => {
       const b = e.target.closest('[data-sc]'); if (!b) return;
       held = false;
-      t = setTimeout(() => { held = true; vibrate(30); openScenario(getSc().find((s) => String(s.sid) === b.dataset.sc)); }, 550);
+      holdT = setTimeout(() => { held = true; vibrate(30); openScenario(getSc().find((s) => String(s.sid) === b.dataset.sc)); }, 550);
     });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => chips.addEventListener(ev, () => clearTimeout(t)));
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => chips.addEventListener(ev, () => clearTimeout(holdT)));
     chips.addEventListener('contextmenu', (e) => e.preventDefault());
     chips.addEventListener('click', (e) => {
       const b = e.target.closest('[data-sc]'); if (!b || held) return;
@@ -534,16 +543,16 @@
     const type = $('#scType').value, w = $('#scValueWrap');
     const sel = (opts) => `<select id="scValue">${opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select>`;
     if (type === 'app') w.innerHTML = sel(lists.apps.length ? lists.apps.map((a) => [a.id, a.title]) : BUILTIN_APPS);
-    else if (type === 'input') w.innerHTML = lists.inputs.length ? sel(lists.inputs.map((i) => [i.id, i.label || i.id])) : '<input id="scValue" placeholder="Kaynak yok" disabled>';
-    else if (type === 'key') w.innerHTML = sel(SC_KEYS);
+    else if (type === 'input') w.innerHTML = lists.inputs.length ? sel(lists.inputs.map((i) => [i.id, i.label || i.id])) : `<input id="scValue" placeholder="${esc(T('sc.noInput'))}" disabled>`;
+    else if (type === 'key') w.innerHTML = sel(SC_KEYS());
     else if (type === 'volume') w.innerHTML = '<input id="scValue" type="number" min="0" max="100" value="15" inputmode="numeric">';
     else if (type === 'wait') w.innerHTML = '<input id="scValue" type="number" min="1" max="60" value="3" inputmode="numeric">';
     else w.innerHTML = '<input id="scValue" disabled placeholder="—">';
   }
   function renderSteps() {
     $('#scSteps').innerHTML = scEdit.steps.length
-      ? scEdit.steps.map((s, i) => `<div class="item"><span class="num">${i + 1}.</span><div class="meta"><strong>${esc(s.label)}</strong></div><button type="button" class="btn sm danger" data-step="${i}">Sil</button></div>`).join('')
-      : '<p class="muted small">Henüz adım yok. Aşağıdan adım ekleyin; adımlar sırayla çalışır.</p>';
+      ? scEdit.steps.map((s, i) => `<div class="item"><span class="num">${i + 1}.</span><div class="meta"><strong>${esc(stepLabel(s))}</strong></div><button type="button" class="btn sm danger" data-step="${i}">${T('del')}</button></div>`).join('')
+      : `<p class="muted small">${esc(T('sc.noSteps'))}</p>`;
   }
   function openScenario(s) {
     const d = current(); if (!d) { openSheet('dev'); return; }
@@ -560,8 +569,8 @@
   const closeScenario = () => $('#scModal').classList.remove('open');
   function saveScenario() {
     const name = $('#scName').value.trim();
-    if (!name) { toast('Senaryoya bir ad verin', true); return null; }
-    if (!scEdit.steps.length) { toast('En az bir adım ekleyin', true); return null; }
+    if (!name) { toast(T('sc.needName'), true); return null; }
+    if (!scEdit.steps.length) { toast(T('sc.needStep'), true); return null; }
     scEdit.name = name;
     const a = getSc();
     if (!scEdit.sid) { scEdit.sid = a.reduce((mx, s) => Math.max(mx, s.sid), 0) + 1; a.push(scEdit); }
@@ -575,20 +584,22 @@
     const type = $('#scType').value, el = $('#scValue');
     let value = el && !el.disabled ? el.value : null;
     const text = el && el.tagName === 'SELECT' ? el.options[el.selectedIndex]?.text : value;
-    if (['app', 'input', 'key', 'volume', 'wait'].includes(type) && (value === null || value === '')) { toast('Bu adım için bir değer seçin', true); return; }
+    if (['app', 'input', 'key', 'volume', 'wait'].includes(type) && (value === null || value === '')) { toast(T('sc.needValue'), true); return; }
     if (type === 'volume' || type === 'wait') value = Number(value);
-    const label = { on: 'TV\'yi aç', off: 'TV\'yi kapat', app: 'Uygulama: ' + text, input: 'Kaynak: ' + text, key: 'Tuş: ' + text, volume: 'Ses: ' + value, wait: 'Bekle: ' + value + ' sn' }[type];
-    scEdit.steps.push({ type, value, label }); renderSteps();
+    const step = { type, value };
+    if (type === 'app' || type === 'input') step.text = text;
+    step.label = stepLabel(step); // eski sürümlerle uyum için
+    scEdit.steps.push(step); renderSteps();
   });
   $('#scSteps').addEventListener('click', (e) => { const b = e.target.closest('[data-step]'); if (b) { scEdit.steps.splice(Number(b.dataset.step), 1); renderSteps(); } });
-  $('#scForm').addEventListener('submit', (e) => { e.preventDefault(); if (saveScenario()) { closeScenario(); flash('Senaryo kaydedildi ✓'); } });
+  $('#scForm').addEventListener('submit', (e) => { e.preventDefault(); if (saveScenario()) { closeScenario(); flash(T('sc.saved')); } });
   $('#scRun').addEventListener('click', () => { const s = saveScenario(); if (s) { closeScenario(); runScenario(s); } });
   $('#scPin').addEventListener('click', () => {
     const s = saveScenario(); if (!s) return;
-    if (NATIVE.pinShortcut('scenario', String(s.sid), s.name)) { closeScenario(); flash('Kısayol isteği gönderildi'); } else toast('Ana ekranınız kısayol eklemeyi desteklemiyor', true);
+    if (NATIVE.pinShortcut('scenario', String(s.sid), s.name)) { closeScenario(); flash(T('pin.sent')); } else toast(T('pin.unsupported'), true);
   });
   $('#scDelete').addEventListener('click', () => {
-    if (!confirm('Bu senaryo silinsin mi?')) return;
+    if (!confirm(T('sc.confirmDel'))) return;
     NATIVE.setScenarios(JSON.stringify(getSc().filter((s) => s.sid !== scEdit.sid))); renderScenarios(); closeScenario();
   });
   $('#scCancel').addEventListener('click', closeScenario);
@@ -600,22 +611,26 @@
     closeSheets();
     NATIVE.pickMedia();
   }));
-  window.__castStart = () => flash('TV\'ye gönderiliyor…');
+  window.__castStart = () => flash(T('cast.sending'));
+  function showCastBar(name) {
+    $('#castName').textContent = name || '';
+    $('#castBar').classList.toggle('hidden', !name);
+  }
   window.__castResult = (ok, msg) => {
-    if (ok) { flash('TV\'de açıldı: ' + msg); $('#castStop').classList.remove('hidden'); vibrate(20); }
-    else toast(msg, true);
+    if (ok) { flash(T('cast.opened', { name: msg })); showCastBar(msg); vibrate(20); }
+    else toast(TN(msg), true);
   };
   $('#castStop').addEventListener('click', () => {
     vibrate();
-    send('castStop', { id: currentId }).then(() => flash('Gösterim durduruldu')).catch((e) => toast(e.message, true));
-    $('#castStop').classList.add('hidden');
+    send('castStop', { id: currentId }).then(() => flash(T('cast.stopped'))).catch((e) => toast(e.message, true));
+    showCastBar(null);
   });
 
   // ---------- Cihaz ayarlarındaki uygulama seçenekleri ----------
   $('#eNotif').addEventListener('change', (e) => NATIVE.setNotification(e.target.checked));
   $('#ePin').addEventListener('click', () => {
     const d = devices.find((x) => x.id === editId); if (!d) return;
-    if (NATIVE.pinShortcut('toggle', d.id, 'TV Aç/Kapat')) { closeEdit(); flash('Kısayol isteği gönderildi'); } else toast('Ana ekranınız kısayol eklemeyi desteklemiyor', true);
+    if (NATIVE.pinShortcut('toggle', d.id, T('shortcut.toggle'))) { closeEdit(); flash(T('pin.sent')); } else toast(T('pin.unsupported'), true);
   });
 
   // ---------- Kapanma zamanlayıcısı (yalnızca uygulamada) ----------
@@ -625,7 +640,8 @@
   }
   function fmtLeft(ms) {
     const m = Math.max(1, Math.round(ms / 60000));
-    return m >= 60 ? `${Math.floor(m / 60)}s${m % 60 ? ' ' + (m % 60) + 'dk' : ''}` : `${m}dk`;
+    if (m < 60) return T('time.m', { m });
+    return m % 60 ? T('time.hm', { h: Math.floor(m / 60), m: m % 60 }) : T('time.h', { h: m / 60 });
   }
   function renderTimer() {
     if (!NATIVE || !NATIVE.timerInfo) return;
@@ -637,8 +653,8 @@
     $('#timerCancel').classList.toggle('hidden', !active);
     const name = active ? (devices.find((d) => d.id === t.id)?.name || 'TV') : '';
     $('#timerInfo').textContent = active
-      ? `${name}, ${new Date(t.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })} saatinde kapanacak (${fmtLeft(t.at - Date.now())} kaldı)${t.fadeMs > 0 ? '; son dakikalarda ses yavaşça kısılacak' : ''}.`
-      : 'Seçtiğiniz süre dolunca TV kendiliğinden kapanır.';
+      ? T('timer.infoActive', { name, time: new Date(t.at).toLocaleTimeString(window.i18n.locale(), { hour: '2-digit', minute: '2-digit' }), left: fmtLeft(t.at - Date.now()) }) + (t.fadeMs > 0 ? T('timer.infoFade') : '') + '.'
+      : T('timer.info');
     $('#fadeRow').classList.toggle('hidden', !NATIVE.fade);
     if (NATIVE.fade) $('#timerFade').checked = NATIVE.fade();
   }
@@ -646,7 +662,7 @@
     const d = current(); if (!d) { openSheet('dev'); return; }
     NATIVE.setTimer(d.id, min);
     vibrate(20); renderTimer(); closeSheets();
-    flash(`${fmtLeft(min * 60000)} sonra kapanacak`);
+    flash(T('timer.setFlash', { left: fmtLeft(min * 60000) }));
   }
   $('#timerFade').addEventListener('change', (e) => NATIVE.setFade(e.target.checked));
   $('#timerBtn').addEventListener('click', () => { renderTimer(); renderSched(); openSheet('timer'); });
@@ -654,9 +670,9 @@
   $('#timerCustom').addEventListener('submit', (e) => {
     e.preventDefault();
     const v = Math.round(Number($('#timerMin').value));
-    if (v >= 1 && v <= 720) { setTimer(v); $('#timerMin').value = ''; } else toast('1 ile 720 dakika arasında bir süre girin', true);
+    if (v >= 1 && v <= 720) { setTimer(v); $('#timerMin').value = ''; } else toast(T('timer.badMin'), true);
   });
-  $('#timerCancel').addEventListener('click', () => { NATIVE.cancelTimer(); renderTimer(); closeSheets(); flash('Zamanlayıcı iptal edildi'); });
+  $('#timerCancel').addEventListener('click', () => { NATIVE.cancelTimer(); renderTimer(); closeSheets(); flash(T('timer.cancelled')); });
   setInterval(renderTimer, 20000);
 
   // ---------- Cihaz listesi ----------
@@ -664,13 +680,13 @@
   function renderSaved() {
     const el = $('#savedList');
     if (!devices.length) { el.innerHTML = ''; return; }
-    el.innerHTML = '<div class="section-label">Kayıtlı</div>' + devices.map((d) => {
+    el.innerHTML = `<div class="section-label">${T('dev.saved')}</div>` + devices.map((d) => {
       const st = d.status?.state || 'disconnected';
       return `<div class="item ${d.id === currentId ? 'current' : ''}" data-id="${d.id}">
         <span class="dot ${st}"></span>
-        <div class="meta"><strong>${esc(d.name)}</strong><small>${esc(d.typeLabel)} · ${esc(d.host)} · ${STATE_TEXT[st] || st}</small></div>
-        <button class="btn sm" data-act="edit" aria-label="Ayarlar">⋯</button>
-        <button class="btn sm ${d.id === currentId ? '' : 'primary'}" data-act="use">${d.id === currentId ? (st === 'connected' ? 'Seçili' : 'Bağlan') : 'Seç'}</button>
+        <div class="meta"><strong>${esc(d.name)}</strong><small>${esc(TL(d.type))} · ${esc(d.host)} · ${STATE_TEXT[st] || st}</small></div>
+        <button class="btn sm" data-act="edit" aria-label="${esc(T('edit.title'))}">⋯</button>
+        <button class="btn sm ${d.id === currentId ? '' : 'primary'}" data-act="use">${d.id === currentId ? (st === 'connected' ? T('dev.selected') : T('dev.connect')) : T('dev.select')}</button>
       </div>`;
     }).join('');
   }
@@ -690,21 +706,21 @@
     const btn = $('#scanBtn');
     if (btn.disabled) return;
     btn.disabled = true;
-    btn.innerHTML = '<span class="spin"></span> Aranıyor…';
+    btn.innerHTML = `<span class="spin"></span> ${esc(T('dev.searching'))}`;
     $('#foundList').innerHTML = '';
     try {
       const { items } = await send('discover');
       const fresh = items.filter((i) => !i.known);
       $('#foundList').innerHTML = fresh.length
-        ? '<div class="section-label">Ağda bulunanlar</div>' + fresh.map((i) => `<div class="item">
+        ? `<div class="section-label">${T('dev.found')}</div>` + fresh.map((i) => `<div class="item">
             <span class="dot"></span>
-            <div class="meta"><strong>${esc(i.name)}</strong><small>${esc(i.typeLabel)} · ${esc(i.host)}</small></div>
-            <button class="btn sm primary" data-host="${esc(i.host)}" data-type="${esc(i.type)}" data-name="${esc(i.name)}" data-uuid="${esc(i.uuid || '')}">Eşleştir</button>
+            <div class="meta"><strong>${esc(i.name)}</strong><small>${esc(TL(i.type))} · ${esc(i.host)}</small></div>
+            <button class="btn sm primary" data-host="${esc(i.host)}" data-type="${esc(i.type)}" data-name="${esc(i.name)}" data-uuid="${esc(i.uuid || '')}">${esc(T('dev.pair'))}</button>
           </div>`).join('')
-        : `<p class="muted small" style="text-align:center">${items.length ? 'Yeni TV bulunamadı.' : 'TV bulunamadı. TV açık ve aynı Wi-Fi ağında mı? IP ile elle de ekleyebilirsiniz.'}</p>`;
+        : `<p class="muted small" style="text-align:center">${esc(items.length ? T('dev.noneNew') : T('dev.noneFound'))}</p>`;
     } catch (e) { toast(e.message, true); }
     btn.disabled = false;
-    btn.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg> Tekrar ara';
+    btn.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg> <span>${esc(T('dev.scanAgain'))}</span>`;
   }
   $('#scanBtn').addEventListener('click', scan);
 
@@ -730,8 +746,8 @@
     const modal = $('#pairModal');
     modal.classList.add('open');
     const kind = st.pair?.kind;
-    $('#pairTitle').textContent = st.state === 'pairing' ? (kind === 'confirm' ? 'TV\'de onaylayın' : kind === 'psk' ? 'Anahtarı girin' : 'Kodu girin') : 'Bağlanıyor…';
-    $('#pairMsg').textContent = st.pair?.message || 'TV ile iletişim kuruluyor. TV\'nin açık ve aynı ağda olduğundan emin olun.';
+    $('#pairTitle').textContent = st.state === 'pairing' ? (kind === 'confirm' ? T('pair.confirmTitle') : kind === 'psk' ? T('pair.pskTitle') : T('pair.pinTitle')) : T('pair.connecting');
+    $('#pairMsg').textContent = st.pair?.message || T('pair.defaultMsg');
     const needInput = st.state === 'pairing' && (kind === 'pin' || kind === 'psk');
     $('#pinForm').classList.toggle('hidden', !needInput);
     if (needInput) {
@@ -748,16 +764,16 @@
     if (m.id !== pairShownFor && !(m.state === 'pairing' && m.id === currentId)) return;
     if (m.state === 'pairing' || m.state === 'connecting') { pairShownFor = m.id; showPair(m); }
     else if (m.state === 'connected') {
-      if ($('#pairModal').classList.contains('open')) { hidePair(); closeSheets(); flash('Bağlandı ✓'); vibrate(30); }
+      if ($('#pairModal').classList.contains('open')) { hidePair(); closeSheets(); flash(T('pair.connected')); vibrate(30); }
     } else if (m.state === 'error') {
-      hidePair(); toast(m.message || 'Bağlantı hatası', true);
+      hidePair(); toast(m.message || T('pair.error'), true);
     }
   }
   $('#pinForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const pin = $('#pinInput').value.trim();
     if (!pin) return;
-    try { await send('pin', { id: pairShownFor || currentId, pin }); $('#pairMsg').textContent = 'Doğrulanıyor…'; }
+    try { await send('pin', { id: pairShownFor || currentId, pin }); $('#pairMsg').textContent = T('pair.verifying'); }
     catch (er) { toast(er.message, true); $('#pinInput').select(); }
   });
   $('#pairCancel').addEventListener('click', hidePair);
@@ -777,12 +793,12 @@
     const name = $('#eName').value.trim(); const mac = $('#eMac').value.trim();
     if (name) await send('rename', { id: editId, name }).catch(() => {});
     await send('setMac', { id: editId, mac: mac || null }).catch(() => {});
-    closeEdit(); flash('Kaydedildi ✓');
+    closeEdit(); flash(T('edit.saved'));
   });
   $('#eCancel').addEventListener('click', closeEdit);
   function loadDiag() {
-    $('#diagText').value = 'Yükleniyor…';
-    send('diag').then((r) => { $('#diagText').value = r.text || '(günlük boş)'; const t = $('#diagText'); t.scrollTop = t.scrollHeight; })
+    $('#diagText').value = T('loading');
+    send('diag').then((r) => { $('#diagText').value = r.text || T('diag.empty'); const t = $('#diagText'); t.scrollTop = t.scrollHeight; })
       .catch((e) => { $('#diagText').value = e.message; });
   }
   $('#eDiag').addEventListener('click', () => { closeEdit(); $('#diagModal').classList.add('open'); loadDiag(); });
@@ -792,16 +808,16 @@
     const t = $('#diagText'); t.focus(); t.select();
     let ok = false;
     try { ok = document.execCommand('copy'); } catch { /* yok */ }
-    if (!ok && navigator.clipboard) navigator.clipboard.writeText(t.value).then(() => flash('Kopyalandı ✓'), () => toast('Kopyalanamadı; metni uzun basıp seçin', true));
-    else if (ok) flash('Kopyalandı ✓');
+    if (!ok && navigator.clipboard) navigator.clipboard.writeText(t.value).then(() => flash(T('diag.copied')), () => toast(T('diag.copyFail'), true));
+    else if (ok) flash(T('diag.copied'));
     t.blur();
   });
   $('#eUnpair').addEventListener('click', async () => {
     await send('unpair', { id: editId }).catch((er) => toast(er.message, true));
-    closeEdit(); toast('Eşleşme sıfırlandı. Yeniden bağlanınca TV tekrar onay isteyecek.');
+    closeEdit(); toast(T('edit.unpaired'));
   });
   $('#eDelete').addEventListener('click', async () => {
-    if (!confirm('Bu TV silinsin mi?')) return;
+    if (!confirm(T('edit.confirmDel'))) return;
     await send('remove', { id: editId }).catch(() => {});
     closeEdit();
   });
@@ -879,12 +895,24 @@
     $$('.native-setting').forEach((el) => el.classList.toggle('hidden', !native));
     if (native) { $('#setAwake').value = String(NATIVE.awake()); $('#setVolKeys').checked = NATIVE.volumeKeys(); }
     $('#setHaptics').checked = store.get('haptics', true);
+    renderLangSelect();
     $('#setModal').classList.add('open');
   });
   $('#setAwake').addEventListener('change', (e) => NATIVE.setAwake(Number(e.target.value)));
   $('#setVolKeys').addEventListener('change', (e) => NATIVE.setVolumeKeys(e.target.checked));
   $('#setHaptics').addEventListener('change', (e) => store.set('haptics', e.target.checked));
   $('#setClose').addEventListener('click', () => $('#setModal').classList.remove('open'));
+  function renderLangSelect() {
+    $('#setLang').innerHTML = window.i18n.options().map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
+    $('#setLang').value = window.i18n.choice;
+  }
+  $('#setLang').addEventListener('change', (e) => {
+    window.i18n.setLang(e.target.value);
+    // Dinamik metinleri yeni dilde yeniden çiz
+    renderLangSelect(); setPill(); renderSaved(); applyMode(); renderVol(); renderTimer(); renderScenarios(); renderSched();
+    $('#syncState').textContent = T('sync.live');
+    vibrate(15);
+  });
 
   if (!NATIVE && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 

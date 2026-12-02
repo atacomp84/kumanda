@@ -15,7 +15,7 @@ public class ShortcutActivity extends Activity {
             Intent out = new Intent(this, ActionReceiver.class).setAction(in.getAction());
             if (in.getExtras() != null) out.putExtras(in.getExtras());
             sendBroadcast(out);
-            Toast.makeText(this, Hub.A_TOGGLE.equals(in.getAction()) ? "TV aç/kapat gönderiliyor…" : "Senaryo çalıştırılıyor…", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, Msg.get(this, Hub.A_TOGGLE.equals(in.getAction()) ? Msg.TOGGLE : Msg.SCENE), Toast.LENGTH_SHORT).show();
         } catch (Throwable ignored) { }
         finish();
     }

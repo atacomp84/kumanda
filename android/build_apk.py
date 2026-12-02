@@ -30,11 +30,13 @@ BUILD = os.path.join(ROOT, "build")
 OUT = os.path.join(ROOT, "AkilliKumanda.apk")
 
 PACKAGE = "com.akilli.kumanda"
-VERSION_CODE = 15
-VERSION_NAME = "2.4"
+VERSION_CODE = 16
+VERSION_NAME = "2.5"
 MIN_SDK, TARGET_SDK = 26, 34
-APP_LABEL = "Akıllı Kumanda"
 ICON_ID = 0x7F010000  # mipmap/ic_launcher
+LABEL_ID = 0x7F020000  # string/app_name: telefonun diline göre uygulama adı
+APP_NAMES = {"": "Smart Remote", "tr": "Akıllı Kumanda", "de": "Smart-Fernbedienung",
+             "fr": "Télécommande intelligente", "es": "Mando inteligente", "ru": "Умный пульт"}
 
 # android.R.attr kimlikleri (android.jar'dan)
 A = {
@@ -167,7 +169,7 @@ def manifest():
         E("uses-sdk", [a("minSdkVersion", T_INT_DEC, MIN_SDK), a("targetSdkVersion", T_INT_DEC, TARGET_SDK)]),
         *[E("uses-permission", [a("name", T_STRING, "android.permission." + p)]) for p in perms],
         E("application", [
-            a("label", T_STRING, APP_LABEL),
+            a("label", T_REF, LABEL_ID),
             a("icon", T_REF, ICON_ID),
             a("theme", T_REF, THEME_MATERIAL_NOACTIONBAR),
             a("allowBackup", T_BOOL, True),
@@ -216,28 +218,39 @@ def manifest():
 
 # ---------------------------------------------------------------- resources.arsc
 def arsc(icon_path_in_apk, density):
-    gpool = string_pool([icon_path_in_apk])
-    type_pool = string_pool(["mipmap"])
-    key_pool = string_pool(["ic_launcher"])
+    """İki kaynak türü: mipmap/ic_launcher (simge) ve string/app_name (dile göre uygulama adı)."""
+    names = list(APP_NAMES.items())  # [(dil, ad)], ilki ("") varsayılan
+    gpool = string_pool([icon_path_in_apk] + [n for _, n in names])
+    type_pool = string_pool(["mipmap", "string"])
+    key_pool = string_pool(["ic_launcher", "app_name"])
 
-    spec = struct.pack("<HHIBBHI", 0x0202, 16, 16 + 4, 1, 0, 0, 1) + struct.pack("<I", 0)
+    def spec(type_id, flags):
+        return struct.pack("<HHIBBHI", 0x0202, 16, 16 + 4, type_id, 0, 0, 1) + struct.pack("<I", flags)
 
-    config = bytearray(64)
-    struct.pack_into("<I", config, 0, 64)
-    struct.pack_into("<H", config, 14, density)
-    entries = struct.pack("<HHI", 8, 0, 0) + struct.pack("<HBBI", 8, 0, T_STRING, 0)
-    header_size = 8 + 4 + 4 + 4 + 64
-    entries_start = header_size + 4
-    tchunk = struct.pack("<HHIBBHII", 0x0201, header_size, entries_start + len(entries), 1, 0, 0, 1, entries_start)
-    tchunk += bytes(config) + struct.pack("<I", 0) + entries
+    def type_chunk(type_id, key, str_index, lang="", dens=0):
+        config = bytearray(64)
+        struct.pack_into("<I", config, 0, 64)
+        if lang:
+            config[8:10] = lang.encode("ascii")
+        struct.pack_into("<H", config, 14, dens)
+        entries = struct.pack("<HHI", 8, 0, key) + struct.pack("<HBBI", 8, 0, T_STRING, str_index)
+        header_size = 8 + 4 + 4 + 4 + 64
+        entries_start = header_size + 4
+        c = struct.pack("<HHIBBHII", 0x0201, header_size, entries_start + len(entries), type_id, 0, 0, 1, entries_start)
+        return c + bytes(config) + struct.pack("<I", 0) + entries
+
+    body_types = spec(1, 0) + type_chunk(1, 0, 0, dens=density)
+    body_types += spec(2, 0x0004)  # CONFIG_LOCALE
+    for i, (lang, _) in enumerate(names):
+        body_types += type_chunk(2, 1, 1 + i, lang=lang)
 
     name = PACKAGE.encode("utf-16-le").ljust(256, b"\x00")
     pkg_header = 288
     type_off = pkg_header
     key_off = type_off + len(type_pool)
-    pkg_body = type_pool + key_pool + spec + tchunk
+    pkg_body = type_pool + key_pool + body_types
     pkg = struct.pack("<HHII", 0x0200, pkg_header, pkg_header + len(pkg_body), 0x7F) + name
-    pkg += struct.pack("<IIIII", type_off, 1, key_off, 1, 0)
+    pkg += struct.pack("<IIIII", type_off, 2, key_off, 2, 0)
     assert len(pkg) == pkg_header
     pkg += pkg_body
 

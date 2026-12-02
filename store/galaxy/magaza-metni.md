@@ -38,6 +38,7 @@ AKILLI ÖZELLİKLER
 • Telefondaki fotoğraf ve videoları TV'de gösterme
 • YouTube'dan "Paylaş" ile videoyu TV'de açma
 • Bildirim çubuğundan kumanda ve ana ekrana Aç/Kapat kısayolu
+• 6 dil: Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, Rusça (telefonun diliyle açılır, ayarlardan değiştirilebilir)
 
 UYUMLU TV'LER
 • LG (webOS)
@@ -73,7 +74,7 @@ tv kumanda, uzaktan kumanda, akıllı tv, tv klavye, remote, wifi kumanda, smart
 | Fiyat | Ücretsiz |
 | Uygulama içi satın alma | Yok |
 | Reklam | Yok |
-| Ülkeler | Türkiye (uygulama yalnızca Türkçe) |
+| Ülkeler | Tüm ülkeler (uygulama 6 dilde: Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, Rusça) |
 | Desteklenen cihazlar | Android 8.0 ve üzeri telefon ve tabletler |
 | Destek e-postası | (sizin destek adresiniz) |
 | Gizlilik politikası adresi | `gizlilik-politikasi.html` dosyasını yayınladığınız adres |
@@ -91,7 +92,7 @@ tv kumanda, uzaktan kumanda, akıllı tv, tv klavye, remote, wifi kumanda, smart
 Smart Remote lets you control the smart TV in your home from your phone. The app talks to your TV directly over your home Wi-Fi network; no account, no internet connection and no extra hardware needed.
 
 TYPE WITH YOUR PHONE KEYBOARD
-Searching on your TV or entering a Wi-Fi password becomes effortless: every letter you type appears instantly in the TV's text field. The keyboard opens automatically when a text field opens on the TV. Voice typing and paste are supported. (The app's interface is in Turkish.)
+Searching on your TV or entering a Wi-Fi password becomes effortless: every letter you type appears instantly in the TV's text field. The keyboard opens automatically when a text field opens on the TV. Voice typing and paste are supported.
 
 A COMPLETE REMOTE
 • D-pad, swipe control and (on LG TVs) a mouse pointer
@@ -108,6 +109,7 @@ SMART FEATURES
 • Show photos and videos from your phone on the TV
 • Share a YouTube video to open it on the TV
 • Remote in the notification shade and a home-screen power shortcut
+• 6 languages: English, Turkish, German, French, Spanish, Russian (follows the phone language, changeable in settings)
 
 COMPATIBLE TVs
 LG (webOS), Samsung (Tizen, 2016+), Android TV / Google TV (Sony, Philips, TCL, Xiaomi, Hisense and others), Roku TV, Sony Bravia (IP control), Philips (JointSpace). Available features depend on the TV brand and model. The phone and the TV must be on the same Wi-Fi network.

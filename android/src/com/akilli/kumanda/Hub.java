@@ -231,7 +231,7 @@ final class Hub implements Core.Host {
             boolean allowed = Build.VERSION.SDK_INT < 33
                     || ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == android.content.pm.PackageManager.PERMISSION_GRANTED;
             if (!notificationEnabled() || dev == null || !allowed) { nm.cancel(1); return; }
-            NotificationChannel ch = new NotificationChannel("kumanda", "Kumanda", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel ch = new NotificationChannel("kumanda", Msg.get(ctx, Msg.CHANNEL), NotificationManager.IMPORTANCE_LOW);
             ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
             Icon ic = Icon.createWithResource(ctx, android.R.drawable.ic_media_play);
@@ -240,12 +240,12 @@ final class Hub implements Core.Host {
             Notification n = new Notification.Builder(ctx, "kumanda")
                     .setSmallIcon(android.R.drawable.ic_media_play)
                     .setContentTitle(Util.s(dev, "name"))
-                    .setContentText("Akıllı Kumanda · dokunup açın")
+                    .setContentText(Msg.appName(ctx) + " · " + Msg.get(ctx, Msg.NOTIF))
                     .setOngoing(true).setShowWhen(false).setOnlyAlertOnce(true)
                     .setContentIntent(open)
-                    .addAction(new Notification.Action.Builder(ic, "Ses −", actionIntent(11, A_KEY, "key", "VOL_DOWN")).build())
-                    .addAction(new Notification.Action.Builder(ic, "Oynat/Durdur", actionIntent(12, A_KEY, "key", "PLAY_PAUSE")).build())
-                    .addAction(new Notification.Action.Builder(ic, "Ses +", actionIntent(13, A_KEY, "key", "VOL_UP")).build())
+                    .addAction(new Notification.Action.Builder(ic, Msg.get(ctx, Msg.VOL_DOWN), actionIntent(11, A_KEY, "key", "VOL_DOWN")).build())
+                    .addAction(new Notification.Action.Builder(ic, Msg.get(ctx, Msg.PLAY), actionIntent(12, A_KEY, "key", "PLAY_PAUSE")).build())
+                    .addAction(new Notification.Action.Builder(ic, Msg.get(ctx, Msg.VOL_UP), actionIntent(13, A_KEY, "key", "VOL_UP")).build())
                     .build();
             nm.notify(1, n);
         } catch (Throwable ignored) { }

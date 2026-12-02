@@ -302,7 +302,7 @@ public class MainActivity extends Activity implements Hub.Listener {
                     try {
                         Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)
                                 .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
-                        startActivityForResult(Intent.createChooser(i, "TV'de gösterilecek fotoğraf veya video"), 78);
+                        startActivityForResult(Intent.createChooser(i, Msg.get(MainActivity.this, Msg.CHOOSER)), 78);
                     } catch (Exception e) {
                         js("window.__castResult && window.__castResult(false, 'Dosya seçici açılamadı')");
                     }
@@ -357,8 +357,8 @@ public class MainActivity extends Activity implements Hub.Listener {
             try {
                 Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                 i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR");
-                i.putExtra(RecognizerIntent.EXTRA_PROMPT, "TV'ye yazılacak metni söyleyin");
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Msg.speechLocale(MainActivity.this));
+                i.putExtra(RecognizerIntent.EXTRA_PROMPT, Msg.get(MainActivity.this, Msg.SPEAK));
                 startActivityForResult(i, 77);
                 return true;
             } catch (Exception e) {
@@ -380,5 +380,17 @@ public class MainActivity extends Activity implements Hub.Listener {
 
         @JavascriptInterface
         public boolean volumeKeys() { return hub.prefs.getBoolean("volKeys", true); }
+
+        /** Telefonun dili (ör. "tr"); arayüz varsayılan olarak bunu kullanır */
+        @JavascriptInterface
+        public String systemLang() { return java.util.Locale.getDefault().getLanguage(); }
+
+        /** Arayüzde seçilen dil: bildirim, kısayol ve sesle yazma da bu dili kullanır */
+        @JavascriptInterface
+        public void setLang(String lang) {
+            if (lang == null || lang.equals(hub.prefs.getString("lang", null))) return;
+            hub.prefs.edit().putString("lang", lang).apply();
+            hub.updateNotification();
+        }
     }
 }
