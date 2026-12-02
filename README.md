@@ -32,6 +32,7 @@ AkilliKumanda.apk     Hazır Android uygulaması
 android/              Android uygulamasının Java kaynak kodu + APK derleme betiği
   src/                  TV sürücüleri (LG, Samsung, Android TV, Roku, Sony, Philips), DLNA, medya sunucusu
   build_apk.py          Android SDK/Gradle olmadan APK üretir
+store/galaxy/         Galaxy Store mağaza paketi (simge, ekran görüntüleri, metinler, gizlilik politikası)
 web/                  Arayüz (HTML/CSS/JS) + bilgisayarda çalışan Node.js sunucu sürümü
   public/               Uygulamanın arayüzü (APK'nın içine de bu klasör konur)
   server/               Node.js sürümünün TV sürücüleri

@@ -1,0 +1,39 @@
+=== Seller Portal: "Comments to certification team" / test notu alanına yapıştırın ===
+
+[ENGLISH]
+Smart Remote (Akıllı Kumanda) is a remote control app for smart TVs. It requires a compatible
+smart TV on the same Wi-Fi network as the phone. No account or login is needed, the app has no
+ads, no in-app purchases and does not connect to any internet server.
+
+Compatible TVs: LG webOS, Samsung Tizen (2016+), Android TV / Google TV (Sony, Philips, TCL,
+Xiaomi, Hisense...), Roku TV, Sony Bravia (IP control), Philips (JointSpace).
+
+How to test:
+1. Connect the phone and a compatible TV to the same Wi-Fi network and turn the TV on.
+2. Open the app. Tap the TV name at the top, then "Ağda TV ara" (Search for TVs).
+3. Tap "Eşleştir" (Pair) next to the TV and confirm on the TV screen
+   (LG/Samsung: accept the prompt on the TV; Android TV: enter the 6-character code shown on the TV).
+4. Use the remote buttons. Tap "Klavye ile yaz" (Type with keyboard) while a text field is open
+   on the TV: the text appears on the TV as you type.
+
+Without a compatible TV: the app opens normally and shows its built-in setup guide; the TV search
+finds no devices. This is the expected behavior, not a crash.
+
+A demo video showing the app controlling a TV: [DEMO VIDEO LINK]
+
+The app's interface is in Turkish.
+
+[TÜRKÇE]
+Akıllı Kumanda, akıllı TV'ler için bir uzaktan kumanda uygulamasıdır. Telefonla aynı Wi-Fi ağında
+uyumlu bir akıllı TV gerektirir. Hesap/giriş yoktur; reklam, uygulama içi satın alma yoktur ve
+uygulama internetteki hiçbir sunucuya bağlanmaz.
+
+Test: Telefonu ve TV'yi aynı Wi-Fi'a bağlayın, TV'yi açın. Uygulamada üstteki TV adına dokunun →
+"Ağda TV ara" → TV'nin yanındaki "Eşleştir" → TV ekranındaki onayı verin (Android TV'de ekrandaki
+6 haneli kodu girin). TV'de bir yazı alanı açıkken "Klavye ile yaz"a dokunun; yazdıklarınız TV'de
+anında görünür.
+
+Uyumlu TV olmadan: Uygulama normal açılır ve kurulum rehberini gösterir; TV araması cihaz bulamaz.
+Bu beklenen davranıştır, çökme değildir.
+
+Tanıtım videosu: [DEMO VİDEO BAĞLANTISI]
