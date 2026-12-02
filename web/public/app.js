@@ -699,7 +699,7 @@
         ? '<div class="section-label">Ağda bulunanlar</div>' + fresh.map((i) => `<div class="item">
             <span class="dot"></span>
             <div class="meta"><strong>${esc(i.name)}</strong><small>${esc(i.typeLabel)} · ${esc(i.host)}</small></div>
-            <button class="btn sm primary" data-host="${esc(i.host)}" data-type="${esc(i.type)}" data-name="${esc(i.name)}">Eşleştir</button>
+            <button class="btn sm primary" data-host="${esc(i.host)}" data-type="${esc(i.type)}" data-name="${esc(i.name)}" data-uuid="${esc(i.uuid || '')}">Eşleştir</button>
           </div>`).join('')
         : `<p class="muted small" style="text-align:center">${items.length ? 'Yeni TV bulunamadı.' : 'TV bulunamadı. TV açık ve aynı Wi-Fi ağında mı? IP ile elle de ekleyebilirsiniz.'}</p>`;
     } catch (e) { toast(e.message, true); }
@@ -708,17 +708,17 @@
   }
   $('#scanBtn').addEventListener('click', scan);
 
-  async function addDevice(host, type, name) {
+  async function addDevice(host, type, name, uuid) {
     try {
       showPair({ state: 'connecting' });
-      const { id } = await send('add', { host, type, name });
+      const { id } = await send('add', { host, type, name, uuid: uuid || undefined });
       currentId = id; pairShownFor = id; store.set('currentId', id);
       $('#foundList').innerHTML = '';
     } catch (e) { hidePair(); toast(e.message, true); }
   }
   $('#foundList').addEventListener('click', (e) => {
     const b = e.target.closest('[data-host]'); if (!b) return;
-    addDevice(b.dataset.host, b.dataset.type, b.dataset.name);
+    addDevice(b.dataset.host, b.dataset.type, b.dataset.name, b.dataset.uuid);
   });
   $('#manualForm').addEventListener('submit', (e) => {
     e.preventDefault();

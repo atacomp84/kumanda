@@ -30,8 +30,8 @@ BUILD = os.path.join(ROOT, "build")
 OUT = os.path.join(ROOT, "AkilliKumanda.apk")
 
 PACKAGE = "com.akilli.kumanda"
-VERSION_CODE = 14
-VERSION_NAME = "2.3"
+VERSION_CODE = 15
+VERSION_NAME = "2.4"
 MIN_SDK, TARGET_SDK = 26, 34
 APP_LABEL = "Akıllı Kumanda"
 ICON_ID = 0x7F010000  # mipmap/ic_launcher

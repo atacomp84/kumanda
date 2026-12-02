@@ -62,14 +62,18 @@ final class Util {
         String m = String.valueOf(e.getMessage()) + " " + e.getClass().getSimpleName();
         Throwable c = e.getCause();
         if (c != null) m += " " + c.getMessage() + " " + c.getClass().getSimpleName();
-        if (m.contains("ECONNREFUSED") || m.contains("Connection refused") || m.contains("ConnectException")) return "kapalı (bağlantı reddedildi)";
-        if (m.contains("EHOSTUNREACH") || m.contains("ENETUNREACH") || m.contains("NoRouteToHost")) return "TV'ye ulaşılamıyor";
+        // Sıra önemli: Android "ulaşılamıyor" hatasını da ConnectException olarak verir
+        if (m.contains("EHOSTUNREACH") || m.contains("ENETUNREACH") || m.contains("NoRouteToHost") || m.contains("No route to host")) return "TV'ye ulaşılamıyor";
+        if (m.contains("ECONNREFUSED") || m.contains("Connection refused")) return "kapalı (bağlantı reddedildi)";
         if (m.contains("timed out") || m.contains("Timeout") || m.contains("ETIMEDOUT")) return "zaman aşımı";
         if (m.contains("SSL") || m.contains("Handshake") || m.contains("TLS")) return "güvenli bağlantı kurulamadı";
         return e.getMessage() == null ? e.toString() : e.getMessage();
     }
 
     static boolean refused(Throwable e) { return netError(e).startsWith("kapalı"); }
+
+    /** Adrese hiç ulaşılamadı (cihaz o adreste yok / zaman aşımı) */
+    static boolean unreachable(Throwable e) { String n = netError(e); return n.startsWith("TV'ye ulaşılamıyor") || n.startsWith("zaman aşımı"); }
 
     static void sleep(long ms) {
         try { Thread.sleep(ms); } catch (InterruptedException ignored) { }

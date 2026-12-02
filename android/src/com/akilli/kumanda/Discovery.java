@@ -71,6 +71,8 @@ final class Discovery {
                     String xml = Util.get(loc, 2000).body;
                     String name = Util.between(xml, "<friendlyName>", "</friendlyName>");
                     if (name != null) d.put("name", name.replace("&amp;", "&"));
+                    String udn = Util.between(xml, "<UDN>", "</UDN>");
+                    if (udn != null) d.put("uuid", udn.trim().replace("uuid:", "").toLowerCase());
                     if (Util.s(d, "type") == null) d.put("type", classify(xml) == null ? JSONObject.NULL : classify(xml));
                 } catch (Exception ignored) { }
             }

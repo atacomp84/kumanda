@@ -49,14 +49,16 @@ final class SamsungDriver extends Driver {
                 "ws://" + host() + ":8001/api/v2/channels/samsung.remote.control?name=" + name,
         };
         StringBuilder errs = new StringBuilder();
-        boolean allRefused = true;
+        boolean allRefused = true, allUnreachable = true;
         for (int i = 0; i < urls.length; i++) {
             try { open(urls[i]); return; } catch (Exception e) {
                 if (!Util.refused(e)) allRefused = false;
+                if (!Util.unreachable(e)) allUnreachable = false;
                 errs.append(i == 0 ? "8002: " : " · 8001: ").append(Util.netError(e));
             }
         }
-        if (allRefused) throw new Exception("Samsung TV kumanda bağlantısını kabul etmiyor. TV tamamen açık mı? Ayarlar → Genel → Harici Cihaz Yöneticisi → Cihaz Bağlantı Yöneticisi'nde erişimi açın.");
+        if (allUnreachable) throw new UnreachableException(host());
+        if (allRefused) throw new NetworkFailure("Samsung TV kumanda bağlantısını kabul etmiyor. TV tamamen açık mı? Ayarlar → Genel → Harici Cihaz Yöneticisi → Cihaz Bağlantı Yöneticisi'nde erişimi açın.");
         throw new Exception("Samsung TV'ye bağlanılamadı — " + errs);
     }
 

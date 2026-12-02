@@ -147,7 +147,9 @@ final class AndroidTvDriver extends Driver {
             s = tls(6467);
         } catch (Exception e) {
             log("Android TV 6467: " + e.getClass().getSimpleName() + ": " + e.getMessage());
+            if (Util.unreachable(e)) throw new UnreachableException(host());
             boolean refused = Util.refused(e);
+            if (refused) throw new NetworkFailure("Android TV kumanda servisi kapalı (6467). TV açık mı? TV'de \"Android TV Remote Service\" yüklü ve güncel olmalı. Philips ise \"Philips (JointSpace)\" türünü deneyin.");
             throw new Exception(refused
                     ? "Android TV kumanda servisi kapalı (6467). TV açık mı? TV'de \"Android TV Remote Service\" yüklü ve güncel olmalı. Philips ise \"Philips (JointSpace)\" türünü deneyin."
                     : "Android TV'ye bağlanılamadı (6467): " + Util.netError(e));

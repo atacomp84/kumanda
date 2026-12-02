@@ -48,7 +48,7 @@ final class LgDriver extends Driver {
         String[] urls = {"wss://" + host() + ":3001", "ws://" + host() + ":3000"};
         if ("3000".equals(get("lgPort"))) urls = new String[]{urls[1], urls[0]}; // en son çalışanı önce dene
         StringBuilder errs = new StringBuilder();
-        boolean allRefused = true;
+        boolean allRefused = true, allUnreachable = true;
         for (int i = 0; i < urls.length; i++) {
             String url = urls[i];
             try {
@@ -57,6 +57,7 @@ final class LgDriver extends Driver {
                 } catch (Exception e) {
                     // Bağlantı kurulamadıysa diğer porta geç
                     if (!Util.refused(e)) allRefused = false;
+                    if (!Util.unreachable(e)) allUnreachable = false;
                     errs.append(i == 0 ? "" : " · ").append(url.contains(":3001") ? "3001 (şifreli): " : "3000: ").append(Util.netError(e));
                     continue;
                 }
@@ -79,8 +80,9 @@ final class LgDriver extends Driver {
                 throw new Exception("LG eşleştirme hatası: " + (e.getMessage() == null ? e.toString() : e.getMessage()));
             }
         }
+        if (allUnreachable) throw new UnreachableException(host());
         if (allRefused) {
-            throw new Exception("LG TV kumanda bağlantısını kabul etmiyor. TV'de şunu açın: Ayarlar → Ağ → \"LG Connect Apps\" = Açık "
+            throw new NetworkFailure("LG TV kumanda bağlantısını kabul etmiyor. TV'de şunu açın: Ayarlar → Ağ → \"LG Connect Apps\" = Açık "
                     + "(yeni modellerde: Ayarlar → Genel → Cihazlar → \"Mobil TV Açık\" / harici cihaz bağlantısı). TV tamamen açık olmalı.");
         }
         throw new Exception("LG TV'ye bağlanılamadı — " + errs);

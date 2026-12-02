@@ -3,6 +3,18 @@ package com.akilli.kumanda;
 import org.json.JSONObject;
 
 /** Tüm TV sürücülerinin ortak tabanı. */
+/** Ağ düzeyinde bağlantı hatası (reddedildi / ulaşılamadı): TV'nin adresi değişmiş olabilir, ağda aranır */
+class NetworkFailure extends Exception {
+    NetworkFailure(String msg) { super(msg); }
+}
+
+/** TV kayıtlı adreste yok: kapalı olabilir ya da modem TV'ye yeni bir IP vermiş olabilir */
+final class UnreachableException extends NetworkFailure {
+    UnreachableException(String host) {
+        super("TV'ye " + host + " adresinde ulaşılamıyor. TV kapalı olabilir ya da ağ adresi değişmiş olabilir; uygulama TV'yi ağda arıyor…");
+    }
+}
+
 abstract class Driver {
     final Core core;
     final JSONObject dev;

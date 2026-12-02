@@ -242,6 +242,76 @@ final class Core {
                     log("bağlantı hatası: " + e.getMessage());
                     l.driver.disconnect();
                     l.driver.setState("error", null, e.getMessage() == null ? e.toString() : e.getMessage());
+                    if (e instanceof NetworkFailure) relocate(Util.s(l.driver.dev, "id"));
+                }
+            }
+        });
+    }
+
+    // ---------- Adresi değişen TV'yi yeniden bul ----------
+    private final Map<String, Long> lastRelocate = new HashMap<String, Long>();
+
+    /**
+     * Kayıtlı adreste ulaşılamayan TV'yi ağda arar. Önce kalıcı kimliğe (UPnP UUID), yoksa
+     * TV'nin ağ adına bakar; tek ve kesin bir eşleşme bulursa kaydı yeni adrese taşır ve bağlanır.
+     */
+    void relocate(final String id) {
+        synchronized (lastRelocate) {
+            Long t = lastRelocate.get(id);
+            if (t != null && System.currentTimeMillis() - t < 45000) return; // sık arama yapma
+            lastRelocate.put(id, System.currentTimeMillis());
+        }
+        pool.submit(new Runnable() {
+            public void run() {
+                try {
+                    JSONObject dev = device(id);
+                    if (dev == null) return;
+                    String type = Util.s(dev, "type"), oldHost = Util.s(dev, "host"), uuid = Util.s(dev, "uuid");
+                    String name = Util.s(dev, "ssdpName") != null ? Util.s(dev, "ssdpName") : Util.s(dev, "name");
+                    log("TV ağda aranıyor (eski adres " + oldHost + ")…");
+                    List<JSONObject> found = new ArrayList<JSONObject>(Discovery.ssdp(3000));
+                    if ("androidtv".equals(type)) found.addAll(host.mdns(3500));
+                    java.util.Set<String> taken = new java.util.HashSet<String>();
+                    for (JSONObject d : all()) if (!id.equals(Util.s(d, "id"))) taken.add(Util.s(d, "host"));
+                    List<JSONObject> byUuid = new ArrayList<JSONObject>(), byName = new ArrayList<JSONObject>(), sameType = new ArrayList<JSONObject>();
+                    for (JSONObject f : found) {
+                        String h = Util.s(f, "host");
+                        if (h == null || h.equals(oldHost) || taken.contains(h) || !type.equals(Util.s(f, "type"))) continue;
+                        sameType.add(f);
+                        if (uuid != null && uuid.equals(Util.s(f, "uuid"))) byUuid.add(f);
+                        else if (uuid == null && name != null && name.equals(Util.s(f, "name"))) byName.add(f);
+                    }
+                    List<JSONObject> hit = !byUuid.isEmpty() ? byUuid : byName;
+                    // Kimliği kayıtlı olmayan (IP ile elle eklenmiş) TV: ağda bu markadan başka kayda ait olmayan tek TV varsa odur
+                    if (hit.isEmpty() && uuid == null && sameType.size() == 1) {
+                        hit = sameType;
+                        log("TV'nin kimliği kayıtlı değildi; ağdaki tek " + LABELS.get(type) + " TV'si eşleştirildi.");
+                    }
+                    if (hit.size() != 1) {
+                        log(hit.isEmpty() ? "TV ağda bulunamadı (kapalı olabilir)." : "Aynı adda birden fazla TV bulundu; adres otomatik değiştirilmedi.");
+                        return;
+                    }
+                    JSONObject f = hit.get(0);
+                    String newHost = Util.s(f, "host");
+                    log("TV'nin ağ adresi değişmiş: " + oldHost + " → " + newHost + ". Kayıt güncellendi.");
+                    Live l;
+                    synchronized (Core.this) { l = live.get(id); }
+                    patchDevice(id, "host", newHost);
+                    patchDevice(id, "dlnaCtl", null);
+                    if (Util.s(f, "uuid") != null) patchDevice(id, "uuid", Util.s(f, "uuid"));
+                    // Otomatik verilmiş "Marka (eski IP)" adını TV'nin ağdaki adıyla değiştir (kullanıcının verdiği ada dokunma)
+                    String curName = Util.s(dev, "name");
+                    if (!"true".equals(Util.s(dev, "nameLocked")) && curName != null && curName.endsWith("(" + oldHost + ")")) {
+                        patchDevice(id, "name", Util.s(f, "name") != null ? Util.s(f, "name") : LABELS.get(type) + " (" + newHost + ")");
+                    }
+                    if (Util.s(f, "name") != null) patchDevice(id, "ssdpName", Util.s(f, "name"));
+                    sendDevices();
+                    if (l != null && !"connected".equals(l.driver.state)) {
+                        l.driver.state = "disconnected";
+                        startConnect(id);
+                    }
+                } catch (Throwable e) {
+                    log("TV arama hatası: " + e.getMessage());
                 }
             }
         });
@@ -374,7 +444,13 @@ final class Core {
         if ("list".equals(t)) return devicesMsg();
         if ("diag".equals(t)) return Util.obj("t", "diag", "text", diagText());
         if ("discover".equals(t)) return discover();
-        if ("add".equals(t)) return add(Util.s(m, "host"), Util.s(m, "type"), Util.s(m, "name"));
+        if ("add".equals(t)) {
+            JSONObject r = add(Util.s(m, "host"), Util.s(m, "type"), Util.s(m, "name"));
+            String uuid = Util.s(m, "uuid");
+            if (uuid != null) patchDevice(r.getString("id"), "uuid", uuid);
+            if (Util.s(m, "name") != null) patchDevice(r.getString("id"), "ssdpName", Util.s(m, "name"));
+            return r;
+        }
         if ("connect".equals(t)) {
             Live l = ensure(id);
             if ("error".equals(l.driver.state) || "off".equals(l.driver.state)) l.driver.state = "disconnected";
@@ -644,7 +720,7 @@ final class Core {
         for (JSONObject d : all()) known.add(Util.s(d, "host"));
         JSONArray items = new JSONArray();
         for (JSONObject d : map.values()) {
-            items.put(Util.obj("host", Util.s(d, "host"), "type", Util.s(d, "type"), "name", Util.s(d, "name"),
+            items.put(Util.obj("host", Util.s(d, "host"), "type", Util.s(d, "type"), "name", Util.s(d, "name"), "uuid", Util.s(d, "uuid"),
                     "typeLabel", LABELS.get(Util.s(d, "type")), "known", known.contains(Util.s(d, "host"))));
         }
         return Util.obj("t", "discovered", "items", items);
