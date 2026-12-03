@@ -92,6 +92,28 @@ abstract class Driver {
 
     void openUrl(String url) throws Exception { throw new Exception("Bu TV'ye bağlantı gönderilemiyor"); }
 
+    // ---- DIAL: markanın kendi arayüzü izin vermediğinde YouTube, Netflix… açma ----
+    String dialUrl(boolean fresh) {
+        String u = get("dialUrl");
+        if (!fresh && u != null && u.contains("//" + host() + ":")) return u;
+        String f = Dial.findAppUrl(host(), 1500);
+        if (f != null && !f.equals(u)) persist("dialUrl", f);
+        return f != null ? f : u;
+    }
+
+    void dialLaunch(String app, String body) throws Exception {
+        String u = dialUrl(false);
+        if (u == null) throw new Exception("Bu TV için uygulama başlatma desteklenmiyor");
+        String n = Dial.resolve(u, app);
+        if (n == null) { // TV yeniden başlayınca DIAL adresi değişebilir
+            String f = dialUrl(true);
+            if (f != null && !f.equals(u)) { u = f; n = Dial.resolve(u, app); }
+        }
+        if (n == null) throw new Exception("Bu uygulama TV'de bulunamadı");
+        Dial.launch(u, n, body);
+        log("DIAL ile açıldı: " + n);
+    }
+
     /** YouTube bağlantısından video kimliğini çıkarır; YouTube değilse null */
     static String youtubeId(String url) {
         java.util.regex.Matcher m = java.util.regex.Pattern

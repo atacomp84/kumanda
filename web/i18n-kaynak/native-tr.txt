@@ -75,3 +75,5 @@ TV açılmadı. TV'de Ayarlar → Genel → Mobil TV Açık ayarı açık mı? (
 TV açılmadı. TV'de Ayarlar → Genel → Mobil TV Açık ayarı açık mı?
 WebSocket el sıkışması başarısız
 Philips TV yanıt verdi ama kumanda arayüzü (JointSpace) bulunamadı.
+Bu uygulama TV'de bulunamadı
+TV uygulamayı açmadı (DIAL %s)

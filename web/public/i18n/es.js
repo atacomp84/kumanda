@@ -103,6 +103,8 @@ I18N.es = {
     [`TV medyayı reddetti (%s)`, `La TV rechazó el contenido (%s)`],
     [`TV'ye %s adresinde ulaşılamıyor. TV kapalı olabilir ya da ağ adresi değişmiş olabilir; uygulama TV'yi ağda arıyor…`, `No se puede acceder a la TV en %s. Puede que esté apagada o que haya cambiado su dirección de red; la app la está buscando en la red…`],
     [`Bu TV PIN istemiyor`, `Esta TV no pide PIN`],
+    [`Bu uygulama TV'de bulunamadı`, `Esta app no se encontró en la TV`],
+    [`TV uygulamayı açmadı (DIAL %s)`, `La TV no abrió la app (DIAL %s)`],
     [`Bu TV için uygulama başlatma desteklenmiyor`, `Esta TV no permite abrir apps`],
     [`Bu TV ses seviyesini bildirmiyor`, `Esta TV no informa de su volumen`],
     [`Bu TV'de ses seviyesi doğrudan ayarlanamıyor`, `En esta TV no se puede fijar el volumen directamente`],
@@ -209,7 +211,7 @@ I18N.es = {
           <li>Añade primero una Philips con Android con el tipo <b>Android TV</b> (así funciona el teclado).</li>
           <li>Si no conecta, añádela con el tipo <b>Philips (JointSpace)</b> e introduce el <b>PIN de 4 dígitos</b> que aparece en la TV. Así funcionan las teclas, el encendido, el volumen y las apps; <b>no se puede enviar texto</b>.</li>
           <li>Para encenderla estando apagada: <span class="path">Configuración → Conexiones inalámbricas y redes → Con cable o Wi-Fi → Encender con Wi-Fi (WoWLAN) → Activado</span></li>
-          <li><b>Philips sin Android</b> (p. ej. series PFS/PUS, Saphi): no pide PIN, la app se conecta sola. Funcionan teclas, volumen, canales y encendido; <b>abrir apps, ratón y enviar texto no están disponibles</b> en estas TV (la TV no lo permite por la red).</li>
+          <li><b>Philips sin Android</b> (p. ej. series PFS/PUS, Saphi): no pide PIN, la app se conecta sola. Funcionan teclas, volumen, canales y encendido; apps como YouTube y Netflix se abren con la función «abrir desde el móvil» (DIAL) de la TV; solo se muestran las que la TV permite. <b>Ratón y enviar texto no están disponibles</b> en estas TV (la TV no lo permite por la red).</li>
         </ol>
       </details>
       <details class="guide-sec" data-g="sony">

@@ -47,7 +47,7 @@ Tüm markalarda: yön tuşları, OK/geri/ana sayfa, ses, kanal, güç, zamanlay�
 • Android TV / Google TV (Sony, Philips, TCL, Xiaomi, Hisense ve diğerleri): + klavyeyle yazma, uygulamalar
 • Roku TV: + klavyeyle yazma, uygulamalar
 • Sony Bravia (IP kontrol): + klavyeyle yazma, uygulamalar, HDMI kaynakları
-• Philips (JointSpace, Android'siz modeller): tuşlar, ses, kanal ve güç (uygulama açma, fare ve yazı bu modellerde TV tarafından desteklenmez)
+• Philips (JointSpace, Android'siz modeller): + YouTube ve Netflix gibi uygulamalar (TV'nin "telefondan aç" özelliğiyle); fare ve yazı bu modellerde desteklenmez
 
 Fare imleci yalnızca LG TV'lerde vardır; diğer markalar ağ üzerinden fare kontrolüne izin vermez. TV'ler ağda kendiliğinden bulunur, bulunamazsa IP adresiyle elle eklenebilir.
 
@@ -121,7 +121,7 @@ All brands: arrow keys, OK/back/home, volume, channels, power, sleep timer and s
 • Android TV / Google TV (Sony, Philips, TCL, Xiaomi, Hisense and others): + typing, apps
 • Roku TV: + typing, apps
 • Sony Bravia (IP control): + typing, apps, HDMI inputs
-• Philips (JointSpace, non-Android models): keys, volume, channels and power (opening apps, mouse and typing are not supported by these TVs)
+• Philips (JointSpace, non-Android models): + apps such as YouTube and Netflix (via the TV's "open from phone" feature); mouse and typing are not supported on these models
 
 The mouse pointer is available on LG TVs only; other brands do not allow mouse control over the network. TVs are found automatically on the network; if not, add one by IP address. Available features depend on the TV model. The phone and the TV must be on the same Wi-Fi network.
 

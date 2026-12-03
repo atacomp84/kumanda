@@ -177,6 +177,17 @@ final class PhilipsDriver extends Driver {
             log("Philips: uygulama açma " + (apps ? "destekleniyor" : "desteklenmiyor (Android'siz model)"));
             persist("noApps", apps ? "false" : "true");
         }
+        if ("true".equals(get("noApps"))) {
+            // JointSpace uygulama açmıyor; TV'nin DIAL'ı (telefondan YouTube/Netflix açma) ile açılabilenleri bul
+            new Thread(new Runnable() { public void run() {
+                String u = dialUrl(true);
+                java.util.List<String> a = u == null ? new java.util.ArrayList<String>() : Dial.available(u);
+                StringBuilder sb = new StringBuilder();
+                for (String x : a) sb.append(sb.length() > 0 ? "," : "").append(x);
+                log("Philips: DIAL " + (u == null ? "bulunamadı" : u) + " → açılabilen: " + (sb.length() == 0 ? "yok" : sb));
+                if (!sb.toString().equals(get("dialApps"))) persist("dialApps", sb.toString());
+            } }).start();
+        }
         setState("connected");
     }
 
@@ -296,7 +307,6 @@ final class PhilipsDriver extends Driver {
 
     @Override
     void launch(String app) throws Exception {
-        if ("true".equals(get("noApps"))) throw new Exception("Bu TV için uygulama başlatma desteklenmiyor");
         if (appCache == null) {
             try { apps(); } catch (Exception e) { throw new Exception("Bu TV için uygulama başlatma desteklenmiyor"); }
         }

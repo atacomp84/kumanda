@@ -103,6 +103,8 @@ I18N.en = {
     [`TV medyayı reddetti (%s)`, `The TV rejected the media (%s)`],
     [`TV'ye %s adresinde ulaşılamıyor. TV kapalı olabilir ya da ağ adresi değişmiş olabilir; uygulama TV'yi ağda arıyor…`, `Cannot reach the TV at %s. The TV may be off or its network address may have changed; the app is searching the network for it…`],
     [`Bu TV PIN istemiyor`, `This TV does not ask for a PIN`],
+    [`Bu uygulama TV'de bulunamadı`, `This app was not found on the TV`],
+    [`TV uygulamayı açmadı (DIAL %s)`, `The TV did not open the app (DIAL %s)`],
     [`Bu TV için uygulama başlatma desteklenmiyor`, `Launching apps is not supported on this TV`],
     [`Bu TV ses seviyesini bildirmiyor`, `This TV does not report its volume`],
     [`Bu TV'de ses seviyesi doğrudan ayarlanamıyor`, `The volume cannot be set directly on this TV`],
@@ -209,7 +211,7 @@ I18N.en = {
           <li>Add an Android-based Philips first with the <b>Android TV</b> type (the keyboard works this way).</li>
           <li>If it doesn't connect, add it with the <b>Philips (JointSpace)</b> type and enter the <b>4-digit PIN</b> shown on the TV. Keys, power, volume and apps work this way; <b>text cannot be sent</b>.</li>
           <li>To turn it on while off: <span class="path">Settings → Wireless and networks → Wired or Wi-Fi → Switch on with Wi-Fi (WoWLAN) → On</span></li>
-          <li><b>Philips without Android</b> (e.g. PFS/PUS series, Saphi): no PIN needed, the app connects by itself. Keys, volume, channels and power work; <b>opening apps, mouse and sending text are not available</b> on these TVs (the TV does not allow them over the network).</li>
+          <li><b>Philips without Android</b> (e.g. PFS/PUS series, Saphi): no PIN needed, the app connects by itself. Keys, volume, channels and power work; apps like YouTube and Netflix open through the TV's "open from phone" (DIAL) feature; the home screen shows only the ones the TV allows. <b>Mouse and sending text are not available</b> on these TVs (the TV does not allow them over the network).</li>
         </ol>
       </details>
       <details class="guide-sec" data-g="sony">

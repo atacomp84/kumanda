@@ -132,7 +132,13 @@ final class Core {
         try {
             c.put("launch", true); // ana ekrandaki YouTube/Netflix… düğmeleri
             c.put("text", !"philips".equals(Util.s(d, "type"))); // JointSpace yazı gönderemez
-            if ("true".equals(Util.s(d, "noApps"))) { c.put("apps", false); c.put("launch", false); }
+            if ("true".equals(Util.s(d, "noApps"))) {
+                // Markanın arayüzü uygulama açmıyor: yalnızca DIAL ile açılabilenler gösterilir
+                String da = Util.s(d, "dialApps");
+                JSONArray la = new JSONArray();
+                if (da != null) for (String x : da.split(",")) if (!x.isEmpty()) la.put(x);
+                c.put("apps", false); c.put("launch", la.length() > 0); c.put("launchApps", la);
+            }
         } catch (Exception ignored) { }
         return c;
     }
@@ -558,7 +564,13 @@ final class Core {
             return null;
         }
         if ("enter".equals(t)) { d.enter(); synchronized (this) { l.text = ""; } return null; }
-        if ("launch".equals(t)) { d.launch(Util.s(m, "app")); return null; }
+        if ("launch".equals(t)) {
+            String app = Util.s(m, "app");
+            if ("true".equals(Util.s(d.dev, "noApps"))) { d.dialLaunch(app, null); return null; }
+            try { d.launch(app); }
+            catch (Exception e) { try { d.dialLaunch(app, null); } catch (Exception e2) { throw e; } } // yedek yol: DIAL
+            return null;
+        }
         if ("pointer".equals(t)) { d.pointer(Util.s(m, "action"), m.optDouble("dx", 0), m.optDouble("dy", 0)); return null; }
         if ("volumeGet".equals(t)) { JSONObject v = d.volume(); v.put("t", "volume"); v.put("id", id); return v; }
         if ("volumeSet".equals(t)) { d.setVolume(m.optInt("volume", 0)); return null; }
@@ -572,7 +584,16 @@ final class Core {
         if ("switchInput".equals(t)) { d.switchInput(Util.s(m, "input")); return null; }
         if ("channels".equals(t)) return Util.obj("t", "channels", "items", d.channels());
         if ("openChannel".equals(t)) { d.openChannel(Util.s(m, "channel")); return null; }
-        if ("openUrl".equals(t)) { d.openUrl(Util.s(m, "url")); return null; }
+        if ("openUrl".equals(t)) {
+            String url = Util.s(m, "url");
+            try { d.openUrl(url); }
+            catch (Exception e) {
+                String yt = Driver.youtubeId(url); // YouTube bağlantısı: DIAL ile TV'nin YouTube'unda aç
+                if (yt == null) throw e;
+                try { d.dialLaunch("youtube", "v=" + yt); } catch (Exception e2) { throw e; }
+            }
+            return null;
+        }
         if ("castStop".equals(t)) { d.stopMedia(); return null; }
         throw new Exception("Bilinmeyen komut: " + t);
     }

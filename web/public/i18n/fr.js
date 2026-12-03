@@ -103,6 +103,8 @@ I18N.fr = {
     [`TV medyayı reddetti (%s)`, `La TV a refusé le média (%s)`],
     [`TV'ye %s adresinde ulaşılamıyor. TV kapalı olabilir ya da ağ adresi değişmiş olabilir; uygulama TV'yi ağda arıyor…`, `TV injoignable à l'adresse %s. Elle est peut-être éteinte ou son adresse réseau a changé ; l'appli la recherche sur le réseau…`],
     [`Bu TV PIN istemiyor`, `Cette TV ne demande pas de code PIN`],
+    [`Bu uygulama TV'de bulunamadı`, `Cette appli est introuvable sur la TV`],
+    [`TV uygulamayı açmadı (DIAL %s)`, `La TV n'a pas ouvert l'appli (DIAL %s)`],
     [`Bu TV için uygulama başlatma desteklenmiyor`, `Le lancement d'applis n'est pas pris en charge sur cette TV`],
     [`Bu TV ses seviyesini bildirmiyor`, `Cette TV n'indique pas son volume`],
     [`Bu TV'de ses seviyesi doğrudan ayarlanamıyor`, `Le volume ne peut pas être réglé directement sur cette TV`],
@@ -209,7 +211,7 @@ I18N.fr = {
           <li>Ajoutez d'abord une Philips sous Android avec le type <b>Android TV</b> (c'est ainsi que le clavier fonctionne).</li>
           <li>Si elle ne se connecte pas, ajoutez-la avec le type <b>Philips (JointSpace)</b> et saisissez le <b>code PIN à 4 chiffres</b> affiché sur la TV. Touches, marche/arrêt, volume et applis fonctionnent ainsi ; <b>le texte ne peut pas être envoyé</b>.</li>
           <li>Pour l'allumer quand elle est éteinte : <span class="path">Paramètres → Sans fil et réseaux → Filaire ou Wi-Fi → Allumer avec Wi-Fi (WoWLAN) → Marche</span></li>
-          <li><b>Philips sans Android</b> (ex. séries PFS/PUS, Saphi) : pas de PIN, l'appli se connecte seule. Touches, volume, chaînes et marche/arrêt fonctionnent ; <b>ouvrir des applis, souris et envoi de texte ne sont pas disponibles</b> sur ces TV (la TV ne les autorise pas via le réseau).</li>
+          <li><b>Philips sans Android</b> (ex. séries PFS/PUS, Saphi) : pas de PIN, l'appli se connecte seule. Touches, volume, chaînes et marche/arrêt fonctionnent ; les applis comme YouTube et Netflix s'ouvrent via la fonction « ouvrir depuis le téléphone » (DIAL) de la TV ; seules celles autorisées par la TV sont affichées. <b>Souris et envoi de texte ne sont pas disponibles</b> sur ces TV (la TV ne les autorise pas via le réseau).</li>
         </ol>
       </details>
       <details class="guide-sec" data-g="sony">

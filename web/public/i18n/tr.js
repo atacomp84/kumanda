@@ -140,7 +140,7 @@ I18N.tr = {
           <li>Android tabanlı Philips'i önce <b>Android TV</b> türüyle ekleyin (klavye bu yolla çalışır).</li>
           <li>Bağlanmazsa türü <b>Philips (JointSpace)</b> seçerek ekleyin. TV ekranında çıkan <b>4 haneli PIN</b>'i girin. Bu yolda tuşlar, açma/kapama, ses ve uygulamalar çalışır; <b>yazı gönderilemez</b>.</li>
           <li>Kapalıyken açabilmek için: <span class="path">Ayarlar → Kablosuz ve ağlar → Kablolu veya Wi-Fi → Wi-Fi ile aç (WoWLAN) → Açık</span></li>
-          <li><b>Android'siz Philips</b> (ör. PFS/PUS serisi, Saphi): PIN istemez, uygulama kendiliğinden bağlanır. Tuşlar, ses, kanal ve güç çalışır; <b>uygulama açma, fare ve yazı gönderme bu TV'lerde yoktur</b> (TV ağ üzerinden bunlara izin vermez).</li>
+          <li><b>Android'siz Philips</b> (ör. PFS/PUS serisi, Saphi): PIN istemez, uygulama kendiliğinden bağlanır. Tuşlar, ses, kanal ve güç çalışır; YouTube, Netflix gibi uygulamalar TV'nin "telefondan aç" (DIAL) özelliğiyle açılır; ana ekranda yalnızca TV'nin açılmasına izin verdikleri görünür. <b>Fare ve yazı gönderme bu TV'lerde yoktur</b> (TV ağ üzerinden izin vermez).</li>
         </ol>
       </details>
       <details class="guide-sec" data-g="sony">

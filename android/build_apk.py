@@ -30,8 +30,8 @@ BUILD = os.path.join(ROOT, "build")
 OUT = os.path.join(ROOT, "AkilliKumanda.apk")
 
 PACKAGE = "com.akilli.kumanda"
-VERSION_CODE = 22
-VERSION_NAME = "2.6.4"
+VERSION_CODE = 23
+VERSION_NAME = "2.6.5"
 MIN_SDK, TARGET_SDK = 26, 34
 ICON_ID = 0x7F010000  # mipmap/ic_launcher
 LABEL_ID = 0x7F020000  # string/app_name: telefonun diline göre uygulama adı

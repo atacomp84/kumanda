@@ -103,6 +103,8 @@ I18N.de = {
     [`TV medyayı reddetti (%s)`, `Der Fernseher hat die Medien abgelehnt (%s)`],
     [`TV'ye %s adresinde ulaşılamıyor. TV kapalı olabilir ya da ağ adresi değişmiş olabilir; uygulama TV'yi ağda arıyor…`, `Der Fernseher ist unter %s nicht erreichbar. Er ist eventuell aus oder seine Netzwerkadresse hat sich geändert; die App sucht ihn im Netzwerk…`],
     [`Bu TV PIN istemiyor`, `Dieser Fernseher verlangt keine PIN`],
+    [`Bu uygulama TV'de bulunamadı`, `Diese App wurde auf dem Fernseher nicht gefunden`],
+    [`TV uygulamayı açmadı (DIAL %s)`, `Der Fernseher hat die App nicht geöffnet (DIAL %s)`],
     [`Bu TV için uygulama başlatma desteklenmiyor`, `Das Starten von Apps wird auf diesem Fernseher nicht unterstützt`],
     [`Bu TV ses seviyesini bildirmiyor`, `Dieser Fernseher meldet seine Lautstärke nicht`],
     [`Bu TV'de ses seviyesi doğrudan ayarlanamıyor`, `Die Lautstärke lässt sich auf diesem Fernseher nicht direkt einstellen`],
@@ -209,7 +211,7 @@ I18N.de = {
           <li>Fügen Sie einen Philips mit Android zuerst mit dem Typ <b>Android TV</b> hinzu (so funktioniert die Tastatur).</li>
           <li>Klappt die Verbindung nicht, fügen Sie ihn mit dem Typ <b>Philips (JointSpace)</b> hinzu und geben die auf dem Fernseher angezeigte <b>4-stellige PIN</b> ein. So funktionieren Tasten, Ein/Aus, Lautstärke und Apps; <b>Text kann nicht gesendet werden</b>.</li>
           <li>Einschalten im Aus-Zustand: <span class="path">Einstellungen → Drahtlos und Netzwerke → Kabelgebunden oder WLAN → Mit WLAN einschalten (WoWLAN) → Ein</span></li>
-          <li><b>Philips ohne Android</b> (z. B. PFS/PUS-Serie, Saphi): keine PIN nötig, die App verbindet sich selbst. Tasten, Lautstärke, Sender und Ein/Aus funktionieren; <b>Apps öffnen, Maus und Text senden gibt es bei diesen Geräten nicht</b> (der Fernseher erlaubt es nicht über das Netzwerk).</li>
+          <li><b>Philips ohne Android</b> (z. B. PFS/PUS-Serie, Saphi): keine PIN nötig, die App verbindet sich selbst. Tasten, Lautstärke, Sender und Ein/Aus funktionieren; Apps wie YouTube und Netflix öffnen sich über die „Vom Handy öffnen“-Funktion (DIAL) des Fernsehers; angezeigt werden nur die, die der Fernseher erlaubt. <b>Maus und Text senden gibt es bei diesen Geräten nicht</b> (der Fernseher erlaubt es nicht über das Netzwerk).</li>
         </ol>
       </details>
       <details class="guide-sec" data-g="sony">
