@@ -209,6 +209,7 @@ I18N.en = {
           <li>Add an Android-based Philips first with the <b>Android TV</b> type (the keyboard works this way).</li>
           <li>If it doesn't connect, add it with the <b>Philips (JointSpace)</b> type and enter the <b>4-digit PIN</b> shown on the TV. Keys, power, volume and apps work this way; <b>text cannot be sent</b>.</li>
           <li>To turn it on while off: <span class="path">Settings → Wireless and networks → Wired or Wi-Fi → Switch on with Wi-Fi (WoWLAN) → On</span></li>
+          <li><b>Philips without Android</b> (e.g. PFS/PUS series, Saphi): no PIN needed, the app connects by itself. Keys, volume, channels and power work; <b>opening apps, mouse and sending text are not available</b> on these TVs (the TV does not allow them over the network).</li>
         </ol>
       </details>
       <details class="guide-sec" data-g="sony">

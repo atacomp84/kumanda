@@ -40,13 +40,16 @@ AKILLI ÖZELLİKLER
 • Bildirim çubuğundan kumanda ve ana ekrana Aç/Kapat kısayolu
 • 6 dil: Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, Rusça (telefonun diliyle açılır, ayarlardan değiştirilebilir)
 
-UYUMLU TV'LER
-• LG (webOS)
-• Samsung (Tizen, 2016 ve sonrası)
-• Android TV / Google TV (Sony, Philips, TCL, Xiaomi, Hisense ve diğerleri)
-• Roku TV
-• Sony Bravia (IP kontrol)
-• Philips (JointSpace)
+UYUMLU TV'LER VE ÖZELLİKLER
+Tüm markalarda: yön tuşları, OK/geri/ana sayfa, ses, kanal, güç, zamanlayıcı ve senaryolar.
+• LG (webOS): + fare imleci, klavyeyle yazma, uygulamalar, HDMI kaynakları, kanal listesi
+• Samsung (Tizen, 2016 ve sonrası): + klavyeyle yazma, uygulamalar
+• Android TV / Google TV (Sony, Philips, TCL, Xiaomi, Hisense ve diğerleri): + klavyeyle yazma, uygulamalar
+• Roku TV: + klavyeyle yazma, uygulamalar
+• Sony Bravia (IP kontrol): + klavyeyle yazma, uygulamalar, HDMI kaynakları
+• Philips (JointSpace, Android'siz modeller): tuşlar, ses, kanal ve güç (uygulama açma, fare ve yazı bu modellerde TV tarafından desteklenmez)
+
+Fare imleci yalnızca LG TV'lerde vardır; diğer markalar ağ üzerinden fare kontrolüne izin vermez. TV'ler ağda kendiliğinden bulunur, bulunamazsa IP adresiyle elle eklenebilir.
 
 Kullanılabilen özellikler TV markasına ve modeline göre değişir. Telefon ile TV aynı Wi-Fi ağına bağlı olmalıdır. Uygulama içindeki "Kurulum rehberi", TV'nizde açılması gereken ayarları marka marka anlatır.
 
@@ -111,8 +114,16 @@ SMART FEATURES
 • Remote in the notification shade and a home-screen power shortcut
 • 6 languages: English, Turkish, German, French, Spanish, Russian (follows the phone language, changeable in settings)
 
-COMPATIBLE TVs
-LG (webOS), Samsung (Tizen, 2016+), Android TV / Google TV (Sony, Philips, TCL, Xiaomi, Hisense and others), Roku TV, Sony Bravia (IP control), Philips (JointSpace). Available features depend on the TV brand and model. The phone and the TV must be on the same Wi-Fi network.
+COMPATIBLE TVs AND FEATURES
+All brands: arrow keys, OK/back/home, volume, channels, power, sleep timer and scenes.
+• LG (webOS): + mouse pointer, typing with the phone keyboard, apps, HDMI inputs, channel list
+• Samsung (Tizen, 2016+): + typing, apps
+• Android TV / Google TV (Sony, Philips, TCL, Xiaomi, Hisense and others): + typing, apps
+• Roku TV: + typing, apps
+• Sony Bravia (IP control): + typing, apps, HDMI inputs
+• Philips (JointSpace, non-Android models): keys, volume, channels and power (opening apps, mouse and typing are not supported by these TVs)
+
+The mouse pointer is available on LG TVs only; other brands do not allow mouse control over the network. TVs are found automatically on the network; if not, add one by IP address. Available features depend on the TV model. The phone and the TV must be on the same Wi-Fi network.
 
 PRIVACY
 No ads, no account, no data collection. All communication stays on your home network, between your phone and your TV.

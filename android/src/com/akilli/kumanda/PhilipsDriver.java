@@ -160,6 +160,7 @@ final class PhilipsDriver extends Driver {
             boolean needsPair = sys.code == 401 || probe.code == 401;
             log("Philips: JointSpace v" + ver + (needsPair ? ", eşleştirme gerekli" : ", eşleştirme gerekmiyor"));
             if (needsPair) { pair(); sys = api("GET", p("/system"), null); }
+            else persist("phNoPair", "true"); // açılışta kendiliğinden bağlanabilsin
         } else {
             log("Philips: JointSpace v" + ver);
             if (sys.code == 401) throw new Exception("Philips eşleşmesi geçersiz. Cihaz ayarlarından eşleşmeyi sıfırlayın.");
@@ -168,6 +169,14 @@ final class PhilipsDriver extends Driver {
             JSONObject o = new JSONObject(sys.body);
             if (get("nameLocked") == null && Util.s(o, "name") != null) persist("name", "Philips " + o.getString("name"));
         } catch (Exception ignored) { }
+        // Uygulama listesi/açma yalnızca Android'li Philips'lerde var; Android'siz (Saphi) modellerde 403/404 döner
+        if (get("noApps") == null) {
+            boolean apps = false;
+            try { R a = call("GET", p("/applications"), null, get("phUser"), get("phPass")); apps = a.code == 200 && a.body.contains("applications"); }
+            catch (Exception ignored) { }
+            log("Philips: uygulama açma " + (apps ? "destekleniyor" : "desteklenmiyor (Android'siz model)"));
+            persist("noApps", apps ? "false" : "true");
+        }
         setState("connected");
     }
 
@@ -287,7 +296,10 @@ final class PhilipsDriver extends Driver {
 
     @Override
     void launch(String app) throws Exception {
-        if (appCache == null) apps();
+        if ("true".equals(get("noApps"))) throw new Exception("Bu TV için uygulama başlatma desteklenmiyor");
+        if (appCache == null) {
+            try { apps(); } catch (Exception e) { throw new Exception("Bu TV için uygulama başlatma desteklenmiyor"); }
+        }
         JSONObject hit = null;
         if (app.matches("\\d+") && Integer.parseInt(app) < appCache.length()) hit = appCache.getJSONObject(Integer.parseInt(app));
         String want = app.toLowerCase().replace("prime", "prime video").replace("disney", "disney");

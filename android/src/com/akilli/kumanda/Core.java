@@ -54,6 +54,9 @@ final class Core {
         volatile long wakeUntil = 0;
         /** Kullanıcı TV'yi bu uygulamadan kapattı: "Kapalı" göster, boşuna bağlanmaya çalışma */
         volatile long offAt = 0, lastOffTry = 0;
+        /** Ardışık başarısız bağlanma sayısı ve bir sonraki otomatik deneme zamanı (gittikçe seyrekleşir) */
+        volatile int fails = 0;
+        volatile long nextTry = 0;
         Live(Driver d) { driver = d; }
     }
 
@@ -108,7 +111,8 @@ final class Core {
     private boolean paired(JSONObject d) {
         String t = Util.s(d, "type");
         return "roku".equals(t) || Util.s(d, "token") != null || Util.s(d, "clientKey") != null
-                || "true".equals(Util.s(d, "atvPaired")) || Util.s(d, "psk") != null || Util.s(d, "phPass") != null;
+                || "true".equals(Util.s(d, "atvPaired")) || Util.s(d, "psk") != null || Util.s(d, "phPass") != null
+                || "true".equals(Util.s(d, "phNoPair"));
     }
 
     private JSONObject pub(JSONObject d) {
@@ -119,7 +123,18 @@ final class Core {
                 : Util.obj("state", l.driver.state, "message", l.message, "pair", l.kind == null ? null : Util.obj("kind", l.kind, "message", l.message));
         return Util.obj("id", id, "name", Util.s(d, "name"), "host", Util.s(d, "host"), "type", type,
                 "typeLabel", LABELS.get(type), "mac", Util.s(d, "mac"), "paired", paired(d),
-                "pointer", "lg".equals(type), "caps", capsFor(type), "status", status);
+                "pointer", "lg".equals(type), "caps", capsFor(d), "status", status);
+    }
+
+    /** Cihaza göre yetenekler: türün yetenekleri + bağlanınca TV'nin kendisinden öğrenilenler */
+    static JSONObject capsFor(JSONObject d) {
+        JSONObject c = capsFor(Util.s(d, "type"));
+        try {
+            c.put("launch", true); // ana ekrandaki YouTube/Netflix… düğmeleri
+            c.put("text", !"philips".equals(Util.s(d, "type"))); // JointSpace yazı gönderemez
+            if ("true".equals(Util.s(d, "noApps"))) { c.put("apps", false); c.put("launch", false); }
+        } catch (Exception ignored) { }
+        return c;
     }
 
     /** Arayüzün hangi düğmeleri göstereceğini belirler */
@@ -238,8 +253,12 @@ final class Core {
             public void run() {
                 try {
                     l.driver.connect();
+                    l.fails = 0; l.nextTry = 0;
                 } catch (Throwable e) {
-                    log("bağlantı hatası: " + e.getMessage());
+                    // Ulaşılamayan TV'yi her 6 sn'de bir değil, 6 → 12 → 24 → 48 → 90 sn arayla dene
+                    l.fails++;
+                    l.nextTry = System.currentTimeMillis() + Math.min(90000L, 6000L << Math.min(4, l.fails - 1));
+                    if (l.fails <= 2 || l.fails % 5 == 0) log("bağlantı hatası: " + e.getMessage());
                     l.driver.disconnect();
                     l.driver.setState("error", null, e.getMessage() == null ? e.toString() : e.getMessage());
                     if (e instanceof NetworkFailure) relocate(Util.s(l.driver.dev, "id"));
@@ -329,6 +348,8 @@ final class Core {
 
     /** Uygulama öne geldiğinde: kopan bağlantıları hemen yeniden kur */
     volatile boolean foreground = false;
+    /** Arayüzde seçili TV: en sık bu denenir */
+    volatile String currentId;
     private volatile long lastAliveCheck = 0;
 
     void resume() {
@@ -395,6 +416,9 @@ final class Core {
                 Live l;
                 synchronized (this) { l = live.get(id); }
                 if (l == null || "disconnected".equals(l.driver.state) || "error".equals(l.driver.state)) {
+                    // Seçili olmayan TV'ler ve art arda bağlanamayanlar daha seyrek denenir; uygulama öne gelince hemen
+                    if (l != null && !force && System.currentTimeMillis() < l.nextTry) continue;
+                    if (l != null && !force && !id.equals(currentId) && l.fails > 0 && System.currentTimeMillis() < l.nextTry + 60000) continue;
                     if (l != null) l.driver.state = "disconnected";
                     startConnect(id);
                 } else if ("off".equals(l.driver.state)) {
@@ -463,6 +487,7 @@ final class Core {
         }
         if ("connect".equals(t)) {
             Live l = ensure(id);
+            l.fails = 0; l.nextTry = 0; // kullanıcı istedi: hemen dene
             if ("error".equals(l.driver.state) || "off".equals(l.driver.state)) l.driver.state = "disconnected";
             startConnect(id);
             return null;

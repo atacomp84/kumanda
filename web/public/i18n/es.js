@@ -209,6 +209,7 @@ I18N.es = {
           <li>Añade primero una Philips con Android con el tipo <b>Android TV</b> (así funciona el teclado).</li>
           <li>Si no conecta, añádela con el tipo <b>Philips (JointSpace)</b> e introduce el <b>PIN de 4 dígitos</b> que aparece en la TV. Así funcionan las teclas, el encendido, el volumen y las apps; <b>no se puede enviar texto</b>.</li>
           <li>Para encenderla estando apagada: <span class="path">Configuración → Conexiones inalámbricas y redes → Con cable o Wi-Fi → Encender con Wi-Fi (WoWLAN) → Activado</span></li>
+          <li><b>Philips sin Android</b> (p. ej. series PFS/PUS, Saphi): no pide PIN, la app se conecta sola. Funcionan teclas, volumen, canales y encendido; <b>abrir apps, ratón y enviar texto no están disponibles</b> en estas TV (la TV no lo permite por la red).</li>
         </ol>
       </details>
       <details class="guide-sec" data-g="sony">

@@ -209,6 +209,7 @@ I18N.fr = {
           <li>Ajoutez d'abord une Philips sous Android avec le type <b>Android TV</b> (c'est ainsi que le clavier fonctionne).</li>
           <li>Si elle ne se connecte pas, ajoutez-la avec le type <b>Philips (JointSpace)</b> et saisissez le <b>code PIN à 4 chiffres</b> affiché sur la TV. Touches, marche/arrêt, volume et applis fonctionnent ainsi ; <b>le texte ne peut pas être envoyé</b>.</li>
           <li>Pour l'allumer quand elle est éteinte : <span class="path">Paramètres → Sans fil et réseaux → Filaire ou Wi-Fi → Allumer avec Wi-Fi (WoWLAN) → Marche</span></li>
+          <li><b>Philips sans Android</b> (ex. séries PFS/PUS, Saphi) : pas de PIN, l'appli se connecte seule. Touches, volume, chaînes et marche/arrêt fonctionnent ; <b>ouvrir des applis, souris et envoi de texte ne sont pas disponibles</b> sur ces TV (la TV ne les autorise pas via le réseau).</li>
         </ol>
       </details>
       <details class="guide-sec" data-g="sony">

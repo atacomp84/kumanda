@@ -54,6 +54,7 @@ final class Hub implements Core.Host {
         this.ctx = ctx;
         this.prefs = ctx.getSharedPreferences("kumanda", Context.MODE_PRIVATE);
         this.core = new Core(this);
+        core.currentId = prefs.getString("current", null);
     }
 
     // ---------- Core.Host ----------
@@ -212,6 +213,7 @@ final class Hub implements Core.Host {
     // ---------- Bildirim çubuğu kumandası ----------
     void setCurrent(String id) {
         prefs.edit().putString("current", id).apply();
+        core.currentId = id;
         updateNotification();
     }
 

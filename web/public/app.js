@@ -345,6 +345,9 @@
     $('#volLabel').classList.toggle('tap', Boolean(c.volume));
     $('#chLabel').classList.toggle('tap', Boolean(c.channels));
     $('#allApps').classList.toggle('hidden', !c.apps);
+    // TV'nin desteklemediği uygulama düğmelerini gösterme (ör. Android'siz Philips)
+    $$('#apps [data-app]').forEach((b) => b.classList.toggle('hidden', c.launch === false));
+    $('#kbdOpen').classList.toggle('hidden', c.text === false);
     $('#scAdd').classList.toggle('hidden', !(NATIVE && NATIVE.getScenarios) || !currentId);
     $('#kbdMic').classList.toggle('hidden', !(NATIVE && NATIVE.speak));
     if (currentId !== lastCurrent) {

@@ -209,6 +209,7 @@ I18N.de = {
           <li>Fügen Sie einen Philips mit Android zuerst mit dem Typ <b>Android TV</b> hinzu (so funktioniert die Tastatur).</li>
           <li>Klappt die Verbindung nicht, fügen Sie ihn mit dem Typ <b>Philips (JointSpace)</b> hinzu und geben die auf dem Fernseher angezeigte <b>4-stellige PIN</b> ein. So funktionieren Tasten, Ein/Aus, Lautstärke und Apps; <b>Text kann nicht gesendet werden</b>.</li>
           <li>Einschalten im Aus-Zustand: <span class="path">Einstellungen → Drahtlos und Netzwerke → Kabelgebunden oder WLAN → Mit WLAN einschalten (WoWLAN) → Ein</span></li>
+          <li><b>Philips ohne Android</b> (z. B. PFS/PUS-Serie, Saphi): keine PIN nötig, die App verbindet sich selbst. Tasten, Lautstärke, Sender und Ein/Aus funktionieren; <b>Apps öffnen, Maus und Text senden gibt es bei diesen Geräten nicht</b> (der Fernseher erlaubt es nicht über das Netzwerk).</li>
         </ol>
       </details>
       <details class="guide-sec" data-g="sony">
