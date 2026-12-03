@@ -110,8 +110,8 @@ abstract class Driver {
             if (f != null && !f.equals(u)) { u = f; n = Dial.resolve(u, app); }
         }
         if (n == null) throw new Exception("Bu uygulama TV'de bulunamadı");
-        Dial.launch(u, n, body);
-        log("DIAL ile açıldı: " + n);
+        String how = Dial.launch(u, n, body);
+        log("DIAL ile açıldı: " + n + " (" + how + ")");
     }
 
     /** YouTube bağlantısından video kimliğini çıkarır; YouTube değilse null */

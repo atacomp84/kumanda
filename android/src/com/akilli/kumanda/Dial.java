@@ -103,21 +103,67 @@ final class Dial {
         return out;
     }
 
-    /** Uygulamayı başlatır; body ör. YouTube için "v=VIDEO_ID" */
-    static void launch(String appUrl, String name, String body) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(appUrl + name).openConnection(java.net.Proxy.NO_PROXY);
-        c.setConnectTimeout(3000);
-        c.setReadTimeout(6000);
-        c.setRequestMethod("POST");
-        c.setDoOutput(true);
-        byte[] b = (body == null ? "" : body).getBytes(Util.UTF8);
-        c.setRequestProperty("Content-Type", "text/plain; charset=utf-8");
-        c.setFixedLengthStreamingMode(b.length);
-        OutputStream o = c.getOutputStream();
-        o.write(b);
-        o.close();
-        int code = c.getResponseCode();
-        c.disconnect();
-        if (code != 200 && code != 201) throw new Exception("TV uygulamayı açmadı (DIAL " + code + ")");
+    /**
+     * Uygulamayı başlatır; body ör. YouTube için "v=VIDEO_ID". TV reddederse (403) uygulamanın kendi telefon
+     * uygulamasının gönderdiği biçimde (Origin + eşleştirme kodu) tekrar dener. Dönen değer: işe yarayan yol.
+     */
+    static String launch(String appUrl, String name, String body) throws Exception {
+        String b = body == null ? "" : body;
+        int code = post(appUrl + name, b, null);
+        if (code == 200 || code == 201) return "düz";
+        if (code == 403 || code == 400 || code == 401) {
+            List<String[]> tries = new ArrayList<String[]>();
+            if (name.equalsIgnoreCase("YouTube")) {
+                String pc = "pairingCode=" + java.util.UUID.randomUUID() + "&theme=cl";
+                String full = b.isEmpty() ? pc : pc + "&" + b + "&t=0";
+                tries.add(new String[]{"https://www.youtube.com", b});
+                tries.add(new String[]{"https://www.youtube.com", full});
+                tries.add(new String[]{"package:com.google.android.youtube", full});
+                tries.add(new String[]{"package:com.google.android.youtube", b});
+                tries.add(new String[]{null, full});
+            } else {
+                String host = name.toLowerCase().replace("+", "plus");
+                if (host.equals("amazoninstantvideo")) host = "amazon";
+                tries.add(new String[]{"https://www." + host + ".com", b});
+            }
+            for (String[] t : tries) {
+                int c = post(appUrl + name, t[1], t[0]);
+                if (c == 200 || c == 201) return "Origin=" + t[0] + (t[1].equals(b) ? "" : ", eşleştirme kodlu");
+                code = c;
+            }
+        }
+        throw new Exception("TV uygulamayı açmadı (DIAL " + code + ")");
+    }
+
+    /** Ham HTTP POST: HttpURLConnection "Origin" başlığını gönderemiyor, boş gövdeye de kendi Content-Type'ını ekliyor */
+    private static int post(String url, String body, String origin) throws Exception {
+        URL u = new URL(url);
+        int port = u.getPort() > 0 ? u.getPort() : 80;
+        byte[] b = body.getBytes(Util.UTF8);
+        StringBuilder h = new StringBuilder();
+        h.append("POST ").append(u.getFile().isEmpty() ? "/" : u.getFile()).append(" HTTP/1.1\r\n");
+        h.append("Host: ").append(u.getHost()).append(':').append(port).append("\r\n");
+        h.append("User-Agent: Mozilla/5.0 (Linux; Android) AkilliKumanda\r\n");
+        if (origin != null) h.append("Origin: ").append(origin).append("\r\n");
+        if (b.length > 0) h.append("Content-Type: text/plain; charset=\"utf-8\"\r\n");
+        h.append("Content-Length: ").append(b.length).append("\r\nConnection: close\r\n\r\n");
+        java.net.Socket so = new java.net.Socket(java.net.Proxy.NO_PROXY);
+        try {
+            so.connect(new java.net.InetSocketAddress(u.getHost(), port), 3000);
+            so.setSoTimeout(6000);
+            OutputStream o = so.getOutputStream();
+            o.write(h.toString().getBytes(Util.UTF8));
+            o.write(b);
+            o.flush();
+            java.io.InputStream in = so.getInputStream();
+            StringBuilder line = new StringBuilder();
+            int ch;
+            while ((ch = in.read()) >= 0 && ch != '\n') line.append((char) ch);
+            String[] parts = line.toString().trim().split(" ");
+            if (parts.length < 2) throw new Exception("DIAL: geçersiz yanıt");
+            return Integer.parseInt(parts[1]);
+        } finally {
+            try { so.close(); } catch (Exception ignored) { }
+        }
     }
 }
