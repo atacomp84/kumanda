@@ -79,6 +79,7 @@ I18N.ru = {
     'guide.title': 'Инструкция по настройке',
   },
   native: [
+    [`Philips TV yanıt verdi ama kumanda arayüzü (JointSpace) bulunamadı.`, `Телевизор Philips ответил, но интерфейс управления (JointSpace) не найден.`],
     [`WebSocket el sıkışması başarısız`, `Ошибка установления соединения WebSocket`],
     [`TV eşleştirmeyi kesti (%s). TV'de "Android TV Remote Service" uygulaması eski olabilir; Philips ise bu TV'yi "Philips (JointSpace)" türüyle ekleyin.`, `Телевизор прервал сопряжение (%s). Возможно, на ТВ устарело приложение «Android TV Remote Service»; если это Philips, добавьте ТВ с типом «Philips (JointSpace)».`],
     [`TV eşleşmeyi tanımıyor. Tekrar bağlanınca yeni kod istenecek.`, `Телевизор больше не распознаёт сопряжение. При повторном подключении будет запрошен новый код.`],

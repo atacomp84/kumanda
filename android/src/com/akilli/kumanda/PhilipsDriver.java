@@ -19,9 +19,11 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Philips (2016+) — JointSpace API v6 (HTTPS 1926, Digest kimlik doğrulama).
- * Eşleştirme: TV ekranında 4 haneli PIN çıkar. Tuşlar, güç, ses, uygulamalar. (Metin girişi yok:
- * klavye için aynı TV'yi "Android TV" olarak da ekleyin.)
+ * Philips — JointSpace API.
+ * - Android'li modeller (2016+): v6, HTTPS 1926, Digest kimlik doğrulama; TV ekranında 4 haneli PIN çıkar.
+ * - Android'siz / eski modeller: v1, v5 ya da v6, HTTP 1925, eşleştirme YOK (PIN istemez).
+ * Sürüm bağlanırken algılanır. Tuşlar, güç, ses; uygulamalar yalnızca Android'li modellerde.
+ * (Metin girişi yok: klavye için Android'li TV'yi "Android TV" olarak da ekleyin.)
  */
 final class PhilipsDriver extends Driver {
     static final Map<String, String> KEYS = new HashMap<String, String>();
@@ -43,6 +45,10 @@ final class PhilipsDriver extends Driver {
     private volatile boolean waitingPin = false;
     private int port = 1926;
     private String scheme = "https";
+    /** TV'nin konuştuğu JointSpace sürümü (yol öneki): 6, 5 ya da 1 */
+    private volatile int ver = 6;
+
+    private String p(String path) { return "/" + ver + path; }
 
     PhilipsDriver(Core c, JSONObject d) { super(c, d); }
 
@@ -141,11 +147,26 @@ final class PhilipsDriver extends Driver {
             for (byte x : r) b.append(String.format("%02x", x & 0xff));
             persist("phUser", b.toString());
         }
-        if (get("phPass") == null) pair();
-        R r = api("GET", "/6/system", null);
+        // Sürümü algıla: /6/system, /5/system, /1/system sırasıyla denenir
+        R sys = null;
+        for (int v : new int[]{6, 5, 1}) {
+            R r = call("GET", "/" + v + "/system", null, get("phUser"), get("phPass"));
+            if (r.code == 200 || r.code == 401) { ver = v; sys = r; break; }
+        }
+        if (sys == null) throw new Exception("Philips TV yanıt verdi ama kumanda arayüzü (JointSpace) bulunamadı.");
+        // Eşleştirme yalnızca TV gerçekten istiyorsa (komut uçları 401 dönüyorsa) yapılır
+        if (get("phPass") == null) {
+            R probe = raw("GET", p("/audio/volume"), null, null);
+            boolean needsPair = sys.code == 401 || probe.code == 401;
+            log("Philips: JointSpace v" + ver + (needsPair ? ", eşleştirme gerekli" : ", eşleştirme gerekmiyor"));
+            if (needsPair) { pair(); sys = api("GET", p("/system"), null); }
+        } else {
+            log("Philips: JointSpace v" + ver);
+            if (sys.code == 401) throw new Exception("Philips eşleşmesi geçersiz. Cihaz ayarlarından eşleşmeyi sıfırlayın.");
+        }
         try {
-            JSONObject s = new JSONObject(r.body);
-            if (get("nameLocked") == null && Util.s(s, "name") != null) persist("name", "Philips " + s.getString("name"));
+            JSONObject o = new JSONObject(sys.body);
+            if (get("nameLocked") == null && Util.s(o, "name") != null) persist("name", "Philips " + o.getString("name"));
         } catch (Exception ignored) { }
         setState("connected");
     }
@@ -209,52 +230,55 @@ final class PhilipsDriver extends Driver {
         if ("Release".equals(action)) return;
         if ("POWER".equals(name)) { if (isOn()) powerOff(); else powerOn(); return; }
         String k = KEYS.containsKey(name) ? KEYS.get(name) : name;
-        api("POST", "/6/input/key", Util.obj("key", k).toString());
+        api("POST", p("/input/key"), Util.obj("key", k).toString());
     }
 
     @Override
     boolean isOn() {
         if (!connected()) return false;
-        try { return "On".equalsIgnoreCase(new JSONObject(api("GET", "/6/powerstate", null).body).optString("powerstate")); }
+        try { return "On".equalsIgnoreCase(new JSONObject(api("GET", p("/powerstate"), null).body).optString("powerstate")); }
         catch (Exception e) { return true; }
     }
 
     @Override
-    void powerOff() throws Exception { api("POST", "/6/powerstate", Util.obj("powerstate", "Standby").toString()); }
+    void powerOff() throws Exception {
+        try { api("POST", p("/powerstate"), Util.obj("powerstate", "Standby").toString()); }
+        catch (Exception e) { api("POST", p("/input/key"), Util.obj("key", "Standby").toString()); } // eski modeller
+    }
 
     @Override
     void powerOn() throws Exception {
         if (connected()) {
-            try { api("POST", "/6/powerstate", Util.obj("powerstate", "On").toString()); return; } catch (Exception ignored) { }
+            try { api("POST", p("/powerstate"), Util.obj("powerstate", "On").toString()); return; } catch (Exception ignored) { }
         }
         super.powerOn();
     }
 
     @Override
     JSONObject volume() throws Exception {
-        JSONObject v = new JSONObject(api("GET", "/6/audio/volume", null).body);
+        JSONObject v = new JSONObject(api("GET", p("/audio/volume"), null).body);
         int max = Math.max(1, v.optInt("max", 60));
         return Util.obj("volume", Math.round(v.optInt("current") * 100f / max), "muted", v.optBoolean("muted"));
     }
 
     @Override
     void setVolume(int pct) throws Exception {
-        JSONObject v = new JSONObject(api("GET", "/6/audio/volume", null).body);
+        JSONObject v = new JSONObject(api("GET", p("/audio/volume"), null).body);
         int max = Math.max(1, v.optInt("max", 60));
-        api("POST", "/6/audio/volume", Util.obj("muted", false, "current", Math.round(Math.max(0, Math.min(100, pct)) * max / 100f)).toString());
+        api("POST", p("/audio/volume"), Util.obj("muted", false, "current", Math.round(Math.max(0, Math.min(100, pct)) * max / 100f)).toString());
     }
 
     @Override
     void setMute(boolean m) throws Exception {
-        JSONObject v = new JSONObject(api("GET", "/6/audio/volume", null).body);
-        api("POST", "/6/audio/volume", Util.obj("muted", m, "current", v.optInt("current")).toString());
+        JSONObject v = new JSONObject(api("GET", p("/audio/volume"), null).body);
+        api("POST", p("/audio/volume"), Util.obj("muted", m, "current", v.optInt("current")).toString());
     }
 
     private JSONArray appCache;
 
     @Override
     JSONArray apps() throws Exception {
-        JSONArray a = new JSONObject(api("GET", "/6/applications", null).body).optJSONArray("applications");
+        JSONArray a = new JSONObject(api("GET", p("/applications"), null).body).optJSONArray("applications");
         appCache = a == null ? new JSONArray() : a;
         JSONArray out = new JSONArray();
         for (int i = 0; i < appCache.length(); i++) out.put(Util.obj("id", String.valueOf(i), "title", appCache.getJSONObject(i).optString("label")));
@@ -271,7 +295,7 @@ final class PhilipsDriver extends Driver {
             if (appCache.getJSONObject(i).optString("label").toLowerCase().contains(want)) hit = appCache.getJSONObject(i);
         }
         if (hit == null) throw new Exception("Uygulama bulunamadı");
-        api("POST", "/6/activities/launch", hit.toString());
+        api("POST", p("/activities/launch"), hit.toString());
     }
 
     @Override

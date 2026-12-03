@@ -79,6 +79,7 @@ I18N.fr = {
     'guide.title': "Guide d'installation",
   },
   native: [
+    [`Philips TV yanıt verdi ama kumanda arayüzü (JointSpace) bulunamadı.`, `La TV Philips a répondu, mais son interface de télécommande (JointSpace) est introuvable.`],
     [`WebSocket el sıkışması başarısız`, `Échec de la négociation WebSocket`],
     [`TV eşleştirmeyi kesti (%s). TV'de "Android TV Remote Service" uygulaması eski olabilir; Philips ise bu TV'yi "Philips (JointSpace)" türüyle ekleyin.`, `La TV a interrompu l'association (%s). L'appli « Android TV Remote Service » de la TV n'est peut-être pas à jour ; pour une Philips, ajoutez cette TV avec le type « Philips (JointSpace) ».`],
     [`TV eşleşmeyi tanımıyor. Tekrar bağlanınca yeni kod istenecek.`, `La TV ne reconnaît plus l'association. Un nouveau code sera demandé à la prochaine connexion.`],
