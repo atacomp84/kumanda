@@ -255,6 +255,10 @@ final class Core {
      * Kayıtlı adreste ulaşılamayan TV'yi ağda arar. Önce kalıcı kimliğe (UPnP UUID), yoksa
      * TV'nin ağ adına bakar; tek ve kesin bir eşleşme bulursa kaydı yeni adrese taşır ve bağlanır.
      */
+    private final Object relocScanLock = new Object();
+    private List<JSONObject> relocScan;
+    private long relocScanAt;
+
     void relocate(final String id) {
         synchronized (lastRelocate) {
             Long t = lastRelocate.get(id);
@@ -269,8 +273,14 @@ final class Core {
                     String type = Util.s(dev, "type"), oldHost = Util.s(dev, "host"), uuid = Util.s(dev, "uuid");
                     String name = Util.s(dev, "ssdpName") != null ? Util.s(dev, "ssdpName") : Util.s(dev, "name");
                     log("TV ağda aranıyor (eski adres " + oldHost + ")…");
-                    List<JSONObject> found = new ArrayList<JSONObject>(Discovery.ssdp(3000));
-                    if ("androidtv".equals(type)) found.addAll(host.mdns(3500));
+                    List<JSONObject> found;
+                    synchronized (relocScanLock) {
+                        if (relocScan == null || System.currentTimeMillis() - relocScanAt > 40000) {
+                            relocScan = findTvs(3000, 3500, null);
+                            relocScanAt = System.currentTimeMillis();
+                        }
+                        found = relocScan;
+                    }
                     java.util.Set<String> taken = new java.util.HashSet<String>();
                     for (JSONObject d : all()) if (!id.equals(Util.s(d, "id"))) taken.add(Util.s(d, "host"));
                     List<JSONObject> byUuid = new ArrayList<JSONObject>(), byName = new ArrayList<JSONObject>(), sameType = new ArrayList<JSONObject>();
@@ -698,32 +708,83 @@ final class Core {
         if (!l.driver.connected()) throw new Exception("TV bağlı değil");
     }
 
-    private JSONObject discover() throws Exception {
-        final List<JSONObject>[] mdns = new List[]{null};
-        Thread mt = new Thread(new Runnable() { public void run() { mdns[0] = host.mdns(4000); } });
+    /**
+     * Ağdaki TV'leri bulur: ağ taraması + SSDP + mDNS birlikte çalışır, sonuçlar adres başına birleştirilir.
+     * Tür önceliği: Android TV (klavye desteği daha iyi) > ağ taraması > SSDP. Ad önceliği: SSDP > mDNS > tarama.
+     * onPartial: ağ taraması biter bitmez (SSDP/mDNS beklenmeden) ilk sonuçlarla bir kez çağrılır.
+     */
+    List<JSONObject> findTvs(int ssdpMs, final int mdnsMs, final Runnable1 onPartial) throws Exception {
+        final List<JSONObject>[] mdns = new List[]{null}, scan = new List[]{null};
+        Thread mt = new Thread(new Runnable() { public void run() { try { if (mdnsMs > 0) mdns[0] = host.mdns(mdnsMs); } catch (Throwable ignored) { } } });
+        Thread st = new Thread(new Runnable() {
+            public void run() {
+                try {
+                    scan[0] = Discovery.scan();
+                    if (onPartial != null) onPartial.run(mergeFound(scan[0], null, null));
+                } catch (Throwable ignored) { }
+            }
+        });
         mt.start();
-        List<JSONObject> s = Discovery.ssdp(3500);
-        mt.join(6000);
+        st.start();
+        List<JSONObject> s = Discovery.ssdp(ssdpMs, true);
+        mt.join(mdnsMs + 2000);
+        st.join(6000);
+        List<JSONObject> out = mergeFound(scan[0], s, mdns[0]);
+        log("Ağ taraması: " + out.size() + " TV (tarama " + (scan[0] == null ? 0 : scan[0].size()) + ", duyuru " + s.size()
+                + ", mDNS " + (mdns[0] == null ? 0 : mdns[0].size()) + ")");
+        return out;
+    }
+
+    interface Runnable1 { void run(List<JSONObject> items); }
+
+    private static List<JSONObject> mergeFound(List<JSONObject> scan, List<JSONObject> ssdp, List<JSONObject> mdns) throws Exception {
         Map<String, JSONObject> map = new LinkedHashMap<String, JSONObject>();
-        List<JSONObject> merged = new ArrayList<JSONObject>(s);
-        if (mdns[0] != null) merged.addAll(mdns[0]);
-        for (JSONObject d : merged) {
-            String h = Util.s(d, "host");
-            JSONObject prev = map.get(h);
-            // Android tabanlı Sony/Philips vb. için Android TV protokolünü tercih et (klavye desteği daha iyi)
-            if (prev == null || "androidtv".equals(Util.s(d, "type"))) {
-                if (Util.s(d, "name") == null) d.put("name", prev != null && Util.s(prev, "name") != null ? Util.s(prev, "name") : h);
-                map.put(h, d);
+        for (List<JSONObject> src : new List[]{ssdp, scan, mdns}) {
+            if (src == null) continue;
+            for (JSONObject d : src) {
+                String h = Util.s(d, "host"), type = Util.s(d, "type");
+                if (h == null) continue;
+                JSONObject prev = map.get(h);
+                if (prev == null) { map.put(h, new JSONObject(d.toString())); continue; }
+                String pt = Util.s(prev, "type");
+                // SSDP'den (ilk kaynak) sonra gelen tarama/mDNS türü daha güvenilir; Android TV her zaman önceliklidir
+                if (type != null && !"androidtv".equals(pt)) prev.put("type", type);
+                if (Util.s(prev, "name") == null && Util.s(d, "name") != null) prev.put("name", Util.s(d, "name"));
+                if (Util.s(prev, "uuid") == null && Util.s(d, "uuid") != null) prev.put("uuid", Util.s(d, "uuid"));
             }
         }
+        List<JSONObject> out = new ArrayList<JSONObject>();
+        for (JSONObject d : map.values()) {
+            String type = Util.s(d, "type");
+            if (type == null) continue; // TV olmayan SSDP cihazı (yönlendirici, yazıcı…)
+            if (Util.s(d, "name") == null) {
+                String base = LABELS.get(type) == null ? null : LABELS.get(type).replaceAll(" [(/].*", "");
+                d.put("name", base == null ? Util.s(d, "host") : base.endsWith("TV") ? base : base + " TV");
+            }
+            out.add(d);
+        }
+        return out;
+    }
+
+    private JSONArray foundItems(List<JSONObject> found) {
         java.util.Set<String> known = new java.util.HashSet<String>();
         for (JSONObject d : all()) known.add(Util.s(d, "host"));
         JSONArray items = new JSONArray();
-        for (JSONObject d : map.values()) {
+        for (JSONObject d : found) {
             items.put(Util.obj("host", Util.s(d, "host"), "type", Util.s(d, "type"), "name", Util.s(d, "name"), "uuid", Util.s(d, "uuid"),
                     "typeLabel", LABELS.get(Util.s(d, "type")), "known", known.contains(Util.s(d, "host"))));
         }
-        return Util.obj("t", "discovered", "items", items);
+        return items;
+    }
+
+    private JSONObject discover() throws Exception {
+        List<JSONObject> found = findTvs(2500, 3000, new Runnable1() {
+            public void run(List<JSONObject> items) {
+                // Tarama bitti: SSDP/mDNS'i beklemeden ilk sonuçları arayüze gönder
+                if (!items.isEmpty()) host.emit(Util.obj("t", "found", "items", foundItems(items)).toString());
+            }
+        });
+        return Util.obj("t", "discovered", "items", foundItems(found));
     }
 
     private JSONObject add(String h, String type, String name) throws Exception {

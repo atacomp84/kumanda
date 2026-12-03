@@ -58,7 +58,7 @@
         devices = m.devices.map((d) => (d.status && d.status.message ? { ...d, status: { ...d.status, message: TN(d.status.message), pair: d.status.pair && { ...d.status.pair, message: TN(d.status.pair.message) } } } : d));
         if (!devices.find((d) => d.id === currentId)) currentId = devices[0]?.id || null;
         renderSaved(); setPill(); updatePointerAvail(); onCurrentChanged();
-        if (!devices.length) openSheet('dev');
+        if (!devices.length && !sheetOpen('dev')) { openSheet('dev'); scan(); } // ilk açılış: TV'leri kendiliğinden ara
         break;
       case 'status': {
         m.message = TN(m.message);
@@ -83,6 +83,9 @@
         break;
       case 'volume':
         if (m.id === currentId) { vol = { volume: m.volume, muted: Boolean(m.muted), readOnly: Boolean(m.readOnly) }; renderVol(); }
+        break;
+      case 'found': // tarama sürerken gelen ilk sonuçlar
+        if (scanning) renderFound(m.items || [], false);
         break;
       case 'timerFired':
         renderTimer(); flash(T('timer.fired'));
@@ -327,7 +330,7 @@
   function openSheet(n) { closeSheets(); $(`#${n}Sheet`).classList.add('open'); $(`#${n}Sheet`).setAttribute('aria-hidden', 'false'); }
   function closeSheets() { $$('.sheet').forEach((s) => { s.classList.remove('open'); s.setAttribute('aria-hidden', 'true'); }); kbd.blur(); }
   $$('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s) closeSheets(); }));
-  $('#devicePill').addEventListener('click', () => { openSheet('dev'); if (!devices.length) scan(); });
+  $('#devicePill').addEventListener('click', () => { openSheet('dev'); scan(); }); // liste her açıldığında ağ kendiliğinden taranır
   $('#devClose').addEventListener('click', closeSheets);
   $$('[data-close]').forEach((b) => b.addEventListener('click', closeSheets));
   $('#moreBtn').addEventListener('click', () => openSheet('more'));
@@ -702,23 +705,31 @@
     else closeSheets();
   });
 
+  // Bulunan TV'ler. final=false: tarama sürüyor (ilk sonuçlar), "bulunamadı" yazısı gösterilmez
+  let scanning = false;
+  function renderFound(items, final) {
+    const fresh = items.filter((i) => !i.known);
+    if (!fresh.length && !final) return;
+    $('#foundList').innerHTML = fresh.length
+      ? `<div class="section-label">${T('dev.found')}</div>` + fresh.map((i) => `<div class="item">
+          <span class="dot"></span>
+          <div class="meta"><strong>${esc(i.name)}</strong><small>${esc(TL(i.type))} · ${esc(i.host)}</small></div>
+          <button class="btn sm primary" data-host="${esc(i.host)}" data-type="${esc(i.type)}" data-name="${esc(i.name)}" data-uuid="${esc(i.uuid || '')}">${esc(T('dev.pair'))}</button>
+        </div>`).join('')
+      : `<p class="muted small" style="text-align:center">${esc(items.length ? T('dev.noneNew') : T('dev.noneFound'))}</p>`;
+  }
   async function scan() {
     const btn = $('#scanBtn');
     if (btn.disabled) return;
     btn.disabled = true;
     btn.innerHTML = `<span class="spin"></span> ${esc(T('dev.searching'))}`;
     $('#foundList').innerHTML = '';
+    scanning = true;
     try {
-      const { items } = await send('discover');
-      const fresh = items.filter((i) => !i.known);
-      $('#foundList').innerHTML = fresh.length
-        ? `<div class="section-label">${T('dev.found')}</div>` + fresh.map((i) => `<div class="item">
-            <span class="dot"></span>
-            <div class="meta"><strong>${esc(i.name)}</strong><small>${esc(TL(i.type))} · ${esc(i.host)}</small></div>
-            <button class="btn sm primary" data-host="${esc(i.host)}" data-type="${esc(i.type)}" data-name="${esc(i.name)}" data-uuid="${esc(i.uuid || '')}">${esc(T('dev.pair'))}</button>
-          </div>`).join('')
-        : `<p class="muted small" style="text-align:center">${esc(items.length ? T('dev.noneNew') : T('dev.noneFound'))}</p>`;
+      const { items } = await send('discover', {}, 20000);
+      renderFound(items, true);
     } catch (e) { toast(e.message, true); }
+    scanning = false;
     btn.disabled = false;
     btn.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg> <span>${esc(T('dev.scanAgain'))}</span>`;
   }
