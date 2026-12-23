@@ -19,7 +19,7 @@ const live = new Map(); // id -> { driver, status, text, busy, pending }
 
 const pub = (d) => ({
   id: d.id, name: d.name, host: d.host, type: d.type, typeLabel: LABELS[d.type], mac: d.mac || null,
-  paired: Boolean(d.token || d.clientKey || d.cert || d.psk || d.type === 'roku'),
+  paired: Boolean(d.token || d.clientKey || d.cert || d.psk || d.samAllowed || d.type === 'roku'),
   pointer: Boolean(DRIVERS[d.type]?.supportsPointer),
   status: live.get(d.id)?.status || { state: 'disconnected' },
 });
@@ -86,7 +86,7 @@ const handlers = {
     const typeChanged = existing && existing.type !== type;
     if (typeChanged) { live.get(id)?.driver.disconnect(); live.delete(id); }
     const keepName = existing && !typeChanged ? existing.name : null;
-    store.upsert({ id, host, type, name: name || keepName || `${LABELS[type]} (${host})`, ...(typeChanged ? { token: null, clientKey: null, cert: null, psk: null, nameLocked: false } : {}) });
+    store.upsert({ id, host, type, name: name || keepName || `${LABELS[type]} (${host})`, ...(typeChanged ? { token: null, clientKey: null, cert: null, psk: null, samAllowed: null, nameLocked: false } : {}) });
     sendDevices();
     connect(id).catch(() => {});
     return { t: 'added', id };
@@ -98,7 +98,7 @@ const handlers = {
   async setMac({ id, mac }) { store.patch(id, { mac }); sendDevices(); },
   async unpair({ id }) {
     live.get(id)?.driver.disconnect(); live.delete(id);
-    store.patch(id, { token: null, clientKey: null, cert: null, psk: null }); sendDevices();
+    store.patch(id, { token: null, clientKey: null, cert: null, psk: null, samAllowed: null }); sendDevices();
   },
   async key({ id, key, action }) {
     const l = ensure(id);

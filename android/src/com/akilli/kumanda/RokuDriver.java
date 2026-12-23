@@ -44,6 +44,7 @@ final class RokuDriver extends Driver {
     private void post(String path) throws Exception {
         Util.Resp r = Util.http("POST", base() + path, null, null, 4000);
         if (r.code == 403) throw new Exception("Roku'da \"Mobil uygulamalarla kontrol\" kapalı");
+        if (r.code >= 400) throw new Exception(path.startsWith("/launch/") ? "Uygulama bulunamadı" : "Bu TV'de bu tuş yok");
     }
 
     @Override
@@ -71,7 +72,27 @@ final class RokuDriver extends Driver {
     }
 
     @Override
+    boolean alive(int timeoutMs) { return connected() && Util.portOpen(host(), 8060, timeoutMs); }
+
+    /** Roku TV'ler bekleme modunda da ağda kalıp yanıt verir; ekranın açık olup olmadığını power-mode söyler */
+    @Override
+    boolean isOn() {
+        if (!connected()) return false;
+        try {
+            String m = Util.between(Util.get(base() + "/query/device-info", 3000).body, "<power-mode>", "</power-mode>");
+            return !("DisplayOff".equalsIgnoreCase(m) || "Ready".equalsIgnoreCase(m) || "PowerOff".equalsIgnoreCase(m));
+        } catch (Exception e) { return !Util.connectFailed(e); }
+    }
+
+    @Override
     void powerOff() throws Exception { post("/keypress/PowerOff"); }
+
+    @Override
+    void powerOn() throws Exception {
+        try { post("/keypress/PowerOn"); return; } // bekleme modunda
+        catch (Exception e) { if (!Util.connectFailed(e) && !Util.unreachable(e)) throw e; }
+        super.powerOn(); // ağdan düşmüş: Wake-on-LAN
+    }
 
     @Override
     void insertText(String t) throws Exception {

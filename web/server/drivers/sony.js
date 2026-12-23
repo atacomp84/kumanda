@@ -58,11 +58,12 @@ class SonyDriver extends BaseDriver {
     const code = this.codes[NAMES[name] || name];
     if (!code) throw new Error('Bu TV\'de tuş yok: ' + name);
     const body = `<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:X_SendIRCC xmlns:u="urn:schemas-sony-com:service:IRCC:1"><IRCCCode>${code}</IRCCCode></u:X_SendIRCC></s:Body></s:Envelope>`;
-    await http(`http://${this.device.host}/sony/IRCC`, {
+    const r = await http(`http://${this.device.host}/sony/IRCC`, {
       method: 'POST',
       headers: { 'Content-Type': 'text/xml; charset=UTF-8', SOAPACTION: '"urn:schemas-sony-com:service:IRCC:1#X_SendIRCC"', 'X-Auth-PSK': this.device.psk },
       body,
     });
+    if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'PSK hatalı' : 'Sony hata ' + r.status);
   }
 
   async setText(text) { return this._api('appControl', 'setTextForm', [text]); }
@@ -71,7 +72,7 @@ class SonyDriver extends BaseDriver {
   async launch(app) {
     const [apps] = await this._api('appControl', 'getApplicationList');
     const want = { youtube: 'youtube', netflix: 'netflix', prime: 'prime video', disney: 'disney', spotify: 'spotify' }[app] || app;
-    const hit = apps.find((a) => a.title.toLowerCase().includes(want));
+    const hit = apps.find((a) => a.uri === app || a.title.toLowerCase().includes(want));
     if (!hit) throw new Error('Uygulama bulunamadı');
     return this._api('appControl', 'setActiveApp', [{ uri: hit.uri }]);
   }

@@ -64,6 +64,8 @@ class AndroidTVDriver extends BaseDriver {
       this.persist({ cert: null });
       this.setState('error', { message: 'Eşleşme TV tarafından iptal edildi. Tekrar eşleştirin.' });
     });
+    this.screenOn = true;
+    r.on('powered', (on) => { this.screenOn = Boolean(on); }); // TV bekleme modunda da bağlı kalabilir
     r.on('volume', (v) => this.emit('info', { volume: v }));
     r.on('current_app', (app) => this.emit('info', { app }));
     r.on('error', () => {});
@@ -135,7 +137,20 @@ class AndroidTVDriver extends BaseDriver {
     c.write(RemoteMessage.encodeDelimited(RemoteMessage.create(payload)).finish());
   }
 
+  // Kütüphane kopan bağlantıyı ~1 sn sonra kendisi yeniler; o sırada basılan tuş kaybolmasın
+  async _waitLink(ms = 5000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      const c = this.remote?.remoteManager?.client;
+      if (c && !c.destroyed && c === this._client) return;
+      if (Date.now() > end) throw new Error('TV bağlı değil');
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+
   async key(name, direction) {
+    await this._waitLink();
+    if (name === 'POWER') return this.remote.sendKey(this.screenOn ? K.KEYCODE_SLEEP : K.KEYCODE_POWER, RemoteDirection.SHORT);
     const code = KEYS[name] ?? K[name];
     if (code === undefined) throw new Error('Bilinmeyen tuş: ' + name);
     const dir = direction === 'Press' ? RemoteDirection.START_LONG : direction === 'Release' ? RemoteDirection.END_LONG : RemoteDirection.SHORT;
@@ -143,6 +158,7 @@ class AndroidTVDriver extends BaseDriver {
   }
 
   async applyText(next, prev) {
+    await this._waitLink();
     if (this.ime.imeCounter !== null && this.ime.fieldCounter !== null) {
       const len = [...next].length;
       this._write({
@@ -167,8 +183,8 @@ class AndroidTVDriver extends BaseDriver {
     }
   }
 
-  async enter() { this.remote.sendKey(K.KEYCODE_ENTER, RemoteDirection.SHORT); }
-  async launch(app) { this.remote.sendAppLink(APPS[app] || app); }
+  async enter() { await this._waitLink(); this.remote.sendKey(K.KEYCODE_ENTER, RemoteDirection.SHORT); }
+  async launch(app) { await this._waitLink(); this.remote.sendAppLink(APPS[app] || app); }
   async disconnect() { try { this.remote?.stop(); } catch { /* yok */ } }
 }
 

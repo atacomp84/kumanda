@@ -127,7 +127,7 @@ final class PhilipsDriver extends Driver {
     private void findPort() throws Exception {
         if (Util.portOpen(host(), 1926, 2500)) { port = 1926; scheme = "https"; return; }
         if (Util.portOpen(host(), 1925, 2500)) { port = 1925; scheme = "http"; return; }
-        throw new Exception("Philips TV'ye ulaşılamadı (1925/1926). TV açık mı? Eski modellerde TV'de JointSpace'i açmak gerekebilir.");
+        throw new NetworkFailure("Philips TV'ye ulaşılamadı (1925/1926). TV açık mı? Eski modellerde TV'de JointSpace'i açmak gerekebilir.");
     }
 
     private JSONObject deviceSpec() {
@@ -252,6 +252,9 @@ final class PhilipsDriver extends Driver {
         String k = KEYS.containsKey(name) ? KEYS.get(name) : name;
         api("POST", p("/input/key"), Util.obj("key", k).toString());
     }
+
+    @Override
+    boolean alive(int timeoutMs) { return connected() && Util.portOpen(host(), port, timeoutMs); }
 
     @Override
     boolean isOn() {

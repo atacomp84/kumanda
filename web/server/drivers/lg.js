@@ -75,7 +75,20 @@ class LGDriver extends BaseDriver {
     const urls = [`wss://${this.device.host}:3001`, `ws://${this.device.host}:3000`];
     let lastErr;
     for (const url of urls) {
-      try { await this._open(url); await this._register(); await this._openPointer(); this._toast('Akıllı Kumanda bağlandı'); return; } catch (e) { lastErr = e; this.ws?.terminate(); }
+      try { await this._open(url); } catch (e) { lastErr = e; continue; } // bağlantı kurulamadı: diğer port
+      try {
+        const first = !this.device.clientKey;
+        await this._register();
+        this._subscribeKeyboard();
+        await this._openPointer();
+        if (first) this._toast('Akıllı Kumanda bağlandı');
+        await this._fetchMac();
+        return;
+      } catch (e) { // TV reddetti: diğer portta ikinci kez onay isteme
+        lastErr = e;
+        const ws = this.ws; this.ws = null; ws?.terminate();
+        break;
+      }
     }
     this.setState('error', { message: 'LG TV\'ye bağlanılamadı: ' + (lastErr?.message || '') });
   }
@@ -117,6 +130,29 @@ class LGDriver extends BaseDriver {
       });
       this.ws.send(JSON.stringify({ type: 'register', id, payload }));
     });
+  }
+
+  // webOS, "uzak klavye" olarak kaydolmayan istemcinin insertText/sendEnterKey komutlarını yok sayar
+  _subscribeKeyboard() {
+    const id = 'kbd_' + ++this.seq;
+    let focus = false;
+    this.pending.set(id, (msg) => {
+      const w = msg.payload?.currentWidget;
+      if (!w || Boolean(w.focus) === focus) return;
+      focus = Boolean(w.focus);
+      this.emit('ime', focus ? { open: true, text: '' } : { open: false });
+    });
+    this.ws.send(JSON.stringify({ type: 'subscribe', id, uri: 'ssap://com.webos.service.ime/registerRemoteKeyboard', payload: {} }));
+  }
+
+  // ARP tablosu her sistemde okunamaz; TV'nin kendisine sor (Wake-on-LAN için)
+  async _fetchMac() {
+    if (this.device.mac) return;
+    try {
+      const { wiredInfo: k, wifiInfo: w } = await this.request('ssap://com.webos.service.connectionmanager/getinfo');
+      const mac = (k?.state === 'connected' && k.macAddress) || w?.macAddress || k?.macAddress;
+      if (mac) this.persist({ mac });
+    } catch { /* eski sürümlerde yok */ }
   }
 
   request(uri, payload = {}) {

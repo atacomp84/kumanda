@@ -35,7 +35,7 @@ class BaseDriver extends EventEmitter {
   async pointer() {} // dokunmatik fare (yalnızca destekleyen TV'ler)
   async powerOn() {
     if (!this.device.mac) throw new Error('TV kapalıyken açmak için MAC adresi gerekli');
-    await wakeOnLan(this.device.mac);
+    await wakeOnLan(this.device.mac, this.device.host);
   }
 }
 
@@ -46,20 +46,25 @@ function diffText(prev, next) {
   return { del: a.length - i, ins: b.slice(i).join('') };
 }
 
-function wakeOnLan(mac) {
+// Genel yayın bazı ağlarda takılır: alt ağ yayınına ve TV'nin kendi adresine de gönder
+function wakeOnLan(mac, host) {
   const hex = mac.replace(/[^0-9a-f]/gi, '');
   if (hex.length !== 12) return Promise.reject(new Error('Geçersiz MAC'));
   const macBuf = Buffer.from(hex, 'hex');
   const pkt = Buffer.alloc(102, 0xff);
   for (let i = 0; i < 16; i++) macBuf.copy(pkt, 6 + i * 6);
+  const targets = ['255.255.255.255'];
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host || '')) targets.push(host.replace(/\d+$/, '255'), host);
   return new Promise((resolve) => {
     const s = dgram.createSocket('udp4');
+    s.on('error', () => {});
     s.bind(() => {
       s.setBroadcast(true);
       let n = 0;
-      const send = () => s.send(pkt, 9, '255.255.255.255', () => {
-        if (++n < 3) setTimeout(send, 100); else { s.close(); resolve(); }
-      });
+      const send = () => {
+        targets.forEach((t) => s.send(pkt, 9, t, () => {}));
+        setTimeout(() => { if (++n < 3) send(); else { s.close(); resolve(); } }, 100);
+      };
       send();
     });
   });

@@ -88,13 +88,7 @@ final class SonyDriver extends Driver {
     void key(String name, String action) throws Exception {
         if ("Release".equals(action)) return;
         if ("POWER".equals(name)) {
-            boolean on;
-            try { on = "active".equals(api("system", "getPowerStatus", null).getJSONObject(0).optString("status")); } catch (Exception e) { on = false; }
-            if (!on) {
-                try { api("system", "setPowerStatus", new JSONArray().put(Util.obj("status", true))); } catch (Exception e) { powerOn(); }
-                return;
-            }
-            api("system", "setPowerStatus", new JSONArray().put(Util.obj("status", false)));
+            if (isOn()) powerOff(); else powerOn();
             return;
         }
         String code = codes.get(NAMES.containsKey(name) ? NAMES.get(name) : name);
@@ -104,7 +98,26 @@ final class SonyDriver extends Driver {
         h.put("Content-Type", "text/xml; charset=UTF-8");
         h.put("SOAPACTION", "\"urn:schemas-sony-com:service:IRCC:1#X_SendIRCC\"");
         h.put("X-Auth-PSK", get("psk"));
-        Util.http("POST", "http://" + host() + "/sony/IRCC", h, body, 4000);
+        Util.Resp r = Util.http("POST", "http://" + host() + "/sony/IRCC", h, body, 4000);
+        if (r.code == 401 || r.code == 403) throw new SonyError(r.code, "PSK hatalı");
+        if (r.code >= 400) throw new Exception("Sony hata " + r.code);
+    }
+
+    @Override
+    boolean alive(int timeoutMs) { return connected() && Util.portOpen(host(), 80, timeoutMs); }
+
+    /** Bravia bekleme modunda da yanıt verir; ekranın açık olup olmadığını TV'ye sor */
+    @Override
+    boolean isOn() {
+        if (!connected()) return false;
+        try { return "active".equals(api("system", "getPowerStatus", null).getJSONObject(0).optString("status")); }
+        catch (Exception e) { return !Util.connectFailed(e); }
+    }
+
+    @Override
+    void powerOn() throws Exception {
+        try { api("system", "setPowerStatus", new JSONArray().put(Util.obj("status", true))); }
+        catch (Exception e) { super.powerOn(); } // ağdan düşmüş: Wake-on-LAN
     }
 
     @Override
@@ -163,7 +176,8 @@ final class SonyDriver extends Driver {
         JSONArray apps = api("appControl", "getApplicationList", null).getJSONArray(0);
         for (int i = 0; i < apps.length(); i++) {
             JSONObject a = apps.getJSONObject(i);
-            if (a.optString("title").toLowerCase().contains(w)) {
+            // Uygulama listesinden seçilince TV'nin verdiği adres gelir (ör. com.sony.dtv.…)
+            if (app.equals(a.optString("uri")) || a.optString("title").toLowerCase().contains(w)) {
                 api("appControl", "setActiveApp", new JSONArray().put(Util.obj("uri", a.getString("uri"))));
                 return;
             }

@@ -14,6 +14,7 @@
   - `android/build_apk.py` — Android SDK / Gradle olmadan APK üretir.
   - `web/server/` — bilgisayarda çalışan Node.js sürümü ve kendi sürücüleri (`drivers/`: androidtv, lg, roku, samsung, sony). Philips ve DIAL yalnızca Android tarafında var.
   - `store/galaxy/` — Galaxy Store mağaza paketi (metinler, ekran görüntüleri, gizlilik politikası, inceleme notu).
+  - `test/` — sahte TV testleri (`test/calistir.sh`) ve gerçek TV test formu. Sürücü ya da `Core` değişince çalıştırılır.
   - `AkilliKumanda.apk` — depo kökündeki hazır APK.
 - **Sürüm:** `android/build_apk.py` içindeki `VERSION_CODE` ve `VERSION_NAME`. Arayüz ya da Android kodu değişince ikisi de artar ve APK yeniden üretilir (adımlar `push-onayi` skill'inde).
 - **Diller:** 6 dil: `web/public/i18n/` altında `tr`, `en`, `de`, `es`, `fr`, `ru`; yükleyici `web/public/i18n.js`. Arayüze yeni metin eklenince altı dosya da güncellenir.

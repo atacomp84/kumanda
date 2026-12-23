@@ -32,10 +32,21 @@ class RokuDriver extends BaseDriver {
   async _post(p) {
     const r = await http(this.base() + p, { method: 'POST' });
     if (r.status === 403) throw new Error('Roku "Mobil uygulamalarla kontrol" kapalı');
+    if (r.status >= 400) throw new Error(p.startsWith('/launch/') ? 'Uygulama bulunamadı' : 'Bu TV\'de bu tuş yok');
+  }
+
+  // Roku TV'ler bekleme modunda da ağda kalır; ekranın açık olup olmadığını power-mode söyler
+  async _isOn() {
+    const xml = await (await http(this.base() + '/query/device-info')).text();
+    return !/<power-mode>(DisplayOff|Ready|PowerOff)<\/power-mode>/i.test(xml);
   }
 
   async key(name, action) {
-    if (name === 'POWER' && this.state !== 'connected') return this.powerOn();
+    if (name === 'POWER') {
+      let on;
+      try { on = await this._isOn(); } catch { return this.powerOn(); } // ağdan düşmüş: Wake-on-LAN
+      return this._post(on ? '/keypress/PowerOff' : '/keypress/PowerOn');
+    }
     const k = KEYS[name] || name;
     const verb = action === 'Press' ? 'keydown' : action === 'Release' ? 'keyup' : 'keypress';
     return this._post(`/${verb}/${k}`);

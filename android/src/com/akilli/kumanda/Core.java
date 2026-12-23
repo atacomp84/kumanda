@@ -112,7 +112,7 @@ final class Core {
         String t = Util.s(d, "type");
         return "roku".equals(t) || Util.s(d, "token") != null || Util.s(d, "clientKey") != null
                 || "true".equals(Util.s(d, "atvPaired")) || Util.s(d, "psk") != null || Util.s(d, "phPass") != null
-                || "true".equals(Util.s(d, "phNoPair"));
+                || "true".equals(Util.s(d, "phNoPair")) || "true".equals(Util.s(d, "samAllowed"));
     }
 
     private JSONObject pub(JSONObject d) {
@@ -261,6 +261,8 @@ final class Core {
                     l.driver.connect();
                     l.fails = 0; l.nextTry = 0;
                 } catch (Throwable e) {
+                    // HTTP ile konuşan TV'ler (Roku, Sony, Philips): ham ağ hatası yerine açıklama göster, TV'yi ağda ara
+                    if (!(e instanceof NetworkFailure) && Util.connectFailed(e)) e = new UnreachableException(l.driver.host());
                     // Ulaşılamayan TV'yi her 6 sn'de bir değil, 6 → 12 → 24 → 48 → 90 sn arayla dene
                     l.fails++;
                     l.nextTry = System.currentTimeMillis() + Math.min(90000L, 6000L << Math.min(4, l.fails - 1));
@@ -458,6 +460,11 @@ final class Core {
                         Live l;
                         synchronized (Core.this) { l = id == null ? null : live.get(id); }
                         boolean deviceOp = "key".equals(t) || "text".equals(t) || "enter".equals(t) || "launch".equals(t);
+                        if (deviceOp && l != null && l.driver.connected() && Util.connectFailed(first)) {
+                            // Sürekli bağlantısı olmayan TV (HTTP) artık yanıt vermiyor: "bağlı" görünmesin
+                            l.driver.disconnect();
+                            l.driver.setState("disconnected");
+                        }
                         if (!deviceOp || l == null || l.driver.connected()) throw first;
                         if ("error".equals(l.driver.state)) l.driver.state = "disconnected";
                         res = exec(t, msg, id);
@@ -524,7 +531,7 @@ final class Core {
             drop(id);
             JSONObject d = device(id);
             synchronized (this) {
-                for (String k : new String[]{"token", "clientKey", "certKey", "certDer", "psk", "phPass", "phUser", "lgPermVer"}) d.put(k, JSONObject.NULL);
+                for (String k : new String[]{"token", "clientKey", "certKey", "certDer", "psk", "phPass", "phUser", "lgPermVer", "samAllowed"}) d.put(k, JSONObject.NULL);
                 d.put("atvPaired", false);
                 saveDevices();
             }
@@ -847,7 +854,7 @@ final class Core {
                 boolean changed = !type.equals(Util.s(existing, "type"));
                 if (changed) {
                     drop(id);
-                    for (String k : new String[]{"token", "clientKey", "certKey", "certDer", "psk"}) existing.put(k, JSONObject.NULL);
+                    for (String k : new String[]{"token", "clientKey", "certKey", "certDer", "psk", "samAllowed"}) existing.put(k, JSONObject.NULL);
                     existing.put("atvPaired", false);
                     existing.put("nameLocked", false);
                     existing.put("type", type);

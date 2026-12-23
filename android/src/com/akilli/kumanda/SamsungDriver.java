@@ -99,6 +99,8 @@ final class SamsungDriver extends Driver {
         }
         if (error[0] != null || !c.isOpen()) { c.close(); throw new Exception(error[0] != null ? error[0] : "Bağlantı kapandı"); }
         ws = c;
+        // Eski modeller (8001) token vermez; TV'nin izin verdiğini kaydet ki açılışta kendiliğinden bağlanılsın
+        if (get("token") == null && !"true".equals(get("samAllowed"))) persist("samAllowed", "true");
         setState("connected");
     }
 

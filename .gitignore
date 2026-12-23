@@ -8,3 +8,6 @@ android/tools
 node_modules/
 # Kişisel TV kayıtları (eşleşme anahtarları içerir)
 web/data/devices.json
+
+# Test çıktıları
+test/build/

@@ -75,6 +75,12 @@ final class Util {
     /** Adrese hiç ulaşılamadı (cihaz o adreste yok / zaman aşımı) */
     static boolean unreachable(Throwable e) { String n = netError(e); return n.startsWith("TV'ye ulaşılamıyor") || n.startsWith("zaman aşımı"); }
 
+    /** Bağlantı hiç kurulamadı (komut TV'ye ulaşmadı, güvenle tekrarlanabilir). Yanıt beklerken oluşan zaman aşımı buna girmez. */
+    static boolean connectFailed(Throwable e) {
+        String n = netError(e), m = String.valueOf(e.getMessage()).toLowerCase(java.util.Locale.ROOT);
+        return refused(e) || n.startsWith("TV'ye ulaşılamıyor") || (n.startsWith("zaman aşımı") && m.contains("connect"));
+    }
+
     static void sleep(long ms) {
         try { Thread.sleep(ms); } catch (InterruptedException ignored) { }
     }

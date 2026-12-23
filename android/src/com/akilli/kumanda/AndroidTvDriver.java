@@ -66,6 +66,10 @@ final class AndroidTvDriver extends Driver {
     private volatile boolean waitingPin = false;
     private volatile int imeCounter = -1, fieldCounter = -1;
     private volatile long lastRx = 0;
+    /** TV'nin bildirdiği ekran durumu (remote_start). Birçok TV bekleme modunda da bağlı kalır. */
+    private volatile boolean screenOn = true;
+    /** Komut bağlantısı TV tarafından kesildiyse nedeni */
+    private volatile Exception remoteError;
 
     /** TV birkaç saniyede bir ping gönderir; yakın zamanda veri geldiyse bağlantı canlıdır. */
     @Override
@@ -235,6 +239,8 @@ final class AndroidTvDriver extends Driver {
     private void openRemote() throws Exception {
         final SSLSocket s = tls(6466);
         s.setSoTimeout(0);
+        remoteError = null;
+        screenOn = true;
         remote = s;
         remoteOut = s.getOutputStream();
         final InputStream in = s.getInputStream();
@@ -242,7 +248,8 @@ final class AndroidTvDriver extends Driver {
             public void run() {
                 try {
                     while (true) { byte[] msg = Proto.readDelimited(in); lastRx = System.currentTimeMillis(); onRemote(Proto.parse(msg)); }
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    if (remote == s) remoteError = e;
                 }
                 if (remote == s) {
                     remote = null;
@@ -258,6 +265,10 @@ final class AndroidTvDriver extends Driver {
         while (!connected() && remote == s && System.currentTimeMillis() < end) Util.sleep(50);
         if (!connected()) {
             if (remote == s) { try { s.close(); } catch (Exception ignored) { } }
+            // TLS 1.3'te TV, tanımadığı sertifikayı el sıkışma bittikten SONRA bir uyarıyla reddeder
+            Exception re = remoteError;
+            if (re instanceof javax.net.ssl.SSLException && String.valueOf(re.getMessage()).matches("(?is).*alert.*(cert|unknown.ca|access).*"))
+                throw (javax.net.ssl.SSLException) re;
             throw new Exception("Android TV yanıt vermedi");
         }
     }
@@ -279,6 +290,10 @@ final class AndroidTvDriver extends Driver {
             write(new Proto.W().msg(2, new Proto.W().num(1, 622)));
         } else if (m.has(8)) { // ping
             write(new Proto.W().msg(9, new Proto.W().num(1, m.msg(8).num(1, 0))));
+        } else if (m.has(40)) { // remote_start: ekran açıldı / bekleme moduna geçti
+            Proto.M st = m.msg(40);
+            screenOn = st != null && st.num(1, 0) != 0;
+            log("Android TV ekranı: " + (screenOn ? "açık" : "kapalı"));
         } else if (m.has(50)) { // set_volume_level
             Proto.M v = m.msg(50);
             int max = v.i(6);
@@ -348,7 +363,16 @@ final class AndroidTvDriver extends Driver {
     }
 
     @Override
+    boolean isOn() { return connected() && screenOn; }
+
+    @Override
     void powerOff() throws Exception { sendKeyCode(KeyEvent.KEYCODE_SLEEP, SHORT); }
+
+    @Override
+    void powerOn() throws Exception {
+        if (connected()) { if (!screenOn) sendKeyCode(KeyEvent.KEYCODE_POWER, SHORT); return; }
+        super.powerOn();
+    }
 
     @Override
     void enter() throws Exception { sendKeyCode(KeyEvent.KEYCODE_ENTER, SHORT); }

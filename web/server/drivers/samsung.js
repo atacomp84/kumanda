@@ -62,6 +62,7 @@ class SamsungDriver extends BaseDriver {
         if (msg.event === 'ms.channel.connect') {
           opened = true; clearTimeout(pairTimer);
           if (msg.data?.token) this.persist({ token: msg.data.token });
+          else if (!this.device.token && !this.device.samAllowed) this.persist({ samAllowed: true }); // eski modeller token vermez
           this.ws = ws;
           this.setState('connected');
           resolve();
